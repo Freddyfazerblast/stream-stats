@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Stats</title>
+<meta name="description" content="Stream Stats: dein Twitch-Dashboard mit Bewertungen, Recaps, Live-Chat und Chatter-Karten.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f4f2fa;--dim:#a39fb5;--line:rgba(255,255,255,.14);--tw:#9146ff;--tw2:#bf94ff;--good:#3ee0a1;--mid:#ffc857;--bad:#ff5d7a;--r:22px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--tw2)}
+.bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#000;overflow:hidden}
+.bgfx i{position:absolute;border-radius:50%;will-change:transform;animation:drift 26s ease-in-out infinite alternate}
+.bgfx i:nth-child(1){width:80vw;height:80vw;left:-28vw;top:-34vw;background:radial-gradient(closest-side,rgba(145,70,255,.55),transparent)}
+.bgfx i:nth-child(2){width:70vw;height:70vw;right:-30vw;top:-12vw;background:radial-gradient(closest-side,rgba(255,60,160,.30),transparent);animation-duration:32s;animation-delay:-8s}
+.bgfx i:nth-child(3){width:90vw;height:80vw;right:-20vw;bottom:-45vw;background:radial-gradient(closest-side,rgba(40,170,255,.28),transparent);animation-duration:38s;animation-delay:-15s}
+.bgfx i:nth-child(4){width:60vw;height:60vw;left:-25vw;bottom:-25vw;background:radial-gradient(closest-side,rgba(62,224,161,.16),transparent);animation-duration:29s;animation-delay:-4s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6vw,4vh) scale(1.12)}100%{transform:translate(-4vw,8vh) scale(.95)}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw) 64px}
+
+/* liquid glass */
+.g{position:relative;border-radius:var(--r);background:linear-gradient(140deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 45%,rgba(255,255,255,.06));
+ -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+ border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.06),0 10px 40px rgba(0,0,0,.45);
+ transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s,background .35s;isolation:isolate}
+.g::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .35s;
+ background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),transparent 45%)}
+.g::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;opacity:0;transition:opacity .35s;
+ background:radial-gradient(300px circle at var(--mx,50%) var(--my,0%),rgba(191,148,255,.9),transparent 60%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.lift:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.26);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 22px 60px rgba(0,0,0,.6),0 0 0 1px rgba(145,70,255,.25),0 18px 70px rgba(145,70,255,.28)}
+.lift:hover::before,.lift:hover::after{opacity:1}
+.tilt{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.tilt:hover{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-3px)}
+.g .shine{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.g .shine::before{content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;transform:rotate(20deg) translateX(-200%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent)}
+.lift:hover .shine::before{animation:sweep 1.1s ease}
+@keyframes sweep{to{transform:rotate(20deg) translateX(520%)}}
+.in{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:var(--d,0ms)}
+@keyframes grow{from{transform:scaleY(0)}}
+.dot{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0ms);transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+.logo path{transform-box:fill-box;transform-origin:50% 100%;animation:eq 1.4s ease-in-out infinite alternate}
+.logo path:nth-child(2){animation-delay:-.4s}.logo path:nth-child(3){animation-delay:-.9s}.logo path:nth-child(4){animation-delay:-.2s}
+@keyframes eq{0%{transform:scaleY(.45)}100%{transform:scaleY(1)}}
+.chip.live i{animation:ping 1.4s ease-out infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,93,122,.8)}100%{box-shadow:0 0 0 10px rgba(255,93,122,0)}}
+dialog[open] .sheet{animation:sheet .45s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes sheet{from{opacity:0;transform:translateY(24px) scale(.95)}}
+.scale button.top{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{50%{transform:translateY(-6px) scale(1.12)}}
+.pill{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.row:hover .pill{transform:scale(1.06)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.big{transition:color .6s}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.lift:hover,.tilt,.tilt:hover{transform:none}}
+
+/* header */
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:22px 0 18px;app-region:drag}
+header>*{app-region:no-drag}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(150deg,#a970ff,#6a2be0);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 24px rgba(145,70,255,.5)}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand h1{font-size:clamp(24px,3vw,32px)}
+.brand small{display:block;color:var(--dim);font-size:13px;font-family:Inter}
+.btn{min-height:44px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.08);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:background .2s,transform .2s,box-shadow .2s}
+.btn:hover{background:rgba(255,255,255,.16);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(150deg,#a970ff,#7b34f0);border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 24px rgba(145,70,255,.45)}
+.btn.pri:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 34px rgba(145,70,255,.7)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad)}
+:focus-visible{outline:2px solid var(--tw2);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--dim)}
+.chip i{width:8px;height:8px;border-radius:50%;background:#666}
+.chip.on i{background:var(--good)}.chip.live{color:#fff;border-color:rgba(255,93,122,.6)}.chip.live i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:14px}
+.kpi{padding:18px 20px}
+.kpi span{color:var(--dim);font-size:13px}
+.kpi b{display:block;font:700 clamp(28px,3.4vw,38px)/1.1 Sora,sans-serif;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.kpi em{font-style:normal;font-size:13px;color:var(--dim)}
+.kpi em.up{color:var(--good)}.kpi em.down{color:var(--bad)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.panel{padding:22px}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ph h2{font-size:20px}
+.ph p{margin:0;color:var(--dim);font-size:14px}
+#chart{width:100%;height:300px;display:block}
+#chart text{fill:var(--dim);font-size:12px;font-family:Inter}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.big{font:800 clamp(56px,8vw,84px)/1 Sora,sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:.35em;color:var(--dim);font-weight:600}
+.dist{display:grid;gap:6px;margin-top:16px}
+.dist div{display:grid;grid-template-columns:84px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:13px;color:var(--dim)}
+.dist s{display:block;height:12px;border-radius:6px;text-decoration:none;min-width:2px}
+.last{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+.last b{color:var(--ink)}
+
+/* list */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tools input,.tools select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);padding:0 14px;font-size:16px}
+.tools input{width:min(260px,100%)}
+.list{display:grid;gap:10px;margin-top:14px}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) repeat(4,minmax(64px,90px)) 86px;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+.row .d{font:700 15px Sora,sans-serif}.row .d small{display:block;font:500 12px Inter;color:var(--dim)}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .t small{display:block;color:var(--dim);font-weight:400;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.row .n{font-variant-numeric:tabular-nums;font-weight:600}.row .n small{display:block;font-size:12px;color:var(--dim);font-weight:400}
+.pill{justify-self:end;min-width:64px;height:40px;border-radius:12px;display:grid;place-items:center;font:800 18px Sora,sans-serif;color:#0b0b0b}
+.pill.none{background:rgba(255,255,255,.08);color:var(--dim);font:600 12px Inter;border:1px dashed rgba(255,255,255,.25);text-align:center;line-height:1.2;padding:0 6px}
+.src{font-size:11px;color:var(--tw2);font-weight:600}
+@media(max-width:760px){.row{grid-template-columns:62px minmax(0,1fr) 64px}.row .n{display:none}.row .n.k{display:block}}
+.empty{padding:48px 24px;text-align:center}
+.empty h2{font-size:clamp(28px,4vw,40px);margin-bottom:10px}
+.empty p{color:var(--dim);max-width:520px;margin:0 auto 22px}
+.empty .tools{justify-content:center}
+.demo{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 18px;margin-bottom:14px;font-size:14px;color:var(--dim)}
+
+/* modal */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(720px,calc(100vw - 24px));width:100%;max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sheet{padding:24px;background:linear-gradient(140deg,rgba(40,30,60,.85),rgba(15,12,22,.92));overflow:auto;max-height:calc(100vh - 24px)}
+.sheet h2{font-size:26px;margin-bottom:4px}
+.sheet>p{color:var(--dim);margin:0 0 18px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:grid;gap:6px;font-size:13px;color:var(--dim);font-weight:500}
+.f{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.4);padding:10px 12px;font-size:16px;width:100%}
+textarea.f{min-height:80px;resize:vertical}
+.wide{grid-column:1/-1}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;margin:16px 0 0}
+legend{padding:0 8px;font:700 15px Sora,sans-serif;color:var(--ink)}
+.scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:6px}
+.scale.s5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.scale button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font:700 15px Sora,sans-serif;transition:transform .15s,background .15s}
+.scale button:hover{transform:translateY(-2px);background:rgba(255,255,255,.14)}
+.scale button.sel{color:#0b0b0b;border-color:transparent;transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.sl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:4px}
+.sv{font:700 14px Sora,sans-serif;color:var(--ink)}
+.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:14px}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+.acts .btn.danger{margin-right:auto}
+.steps{margin:0 0 14px;padding-left:20px;color:var(--dim);font-size:14px}
+.steps li{margin:4px 0}
+.log{margin-top:14px;font-size:13px;color:var(--dim);white-space:pre-wrap;max-height:160px;overflow:auto;background:rgba(0,0,0,.35);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+.log:empty{display:none}
+.note{font-size:13px;color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);padding:12px 16px;display:flex;gap:12px;align-items:center;transition:transform .3s;z-index:9;background:rgba(30,24,44,.9)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+/* trend dialog */
+.kpi{cursor:pointer}.kpi .kgo{float:right;opacity:.35;transition:opacity .3s,transform .3s}.kpi:hover .kgo{opacity:1;transform:translateY(-2px)}
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 0 16px}
+.mtabs button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:14px;font-weight:600;color:var(--dim);transition:background .2s,color .2s}
+.mtabs button[aria-pressed=true]{background:linear-gradient(150deg,#a970ff,#7b34f0);color:#fff;border-color:transparent}
+.verdict{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.verdict .arrow{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;flex:none}
+.verdict h3{font-size:clamp(22px,3vw,30px)}
+.verdict p{margin:4px 0 0;color:var(--dim);font-size:14px}
+#tchart{width:100%;height:280px;display:block}
+#tchart text{fill:var(--dim);font-size:12px;font-family:Inter}
+.tline{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.2s cubic-bezier(.4,.1,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.tfacts div{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.tfacts b{display:block;font:700 20px Sora,sans-serif;font-variant-numeric:tabular-nums}.tfacts span{font-size:12px;color:var(--dim)}
+/* categories + coach */
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start}
+@media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}}
+.cats{display:grid;gap:12px}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.cat b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat em{font-style:normal;font-size:13px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat .bar{grid-column:1/-1;height:8px;border-radius:5px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.cat .bar i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--tw2);transform-origin:left;animation:fill .9s cubic-bezier(.2,.8,.2,1) both}
+.cat .bar u{position:absolute;inset:0 auto 0 0;border-radius:5px;background:rgba(191,148,255,.22)}
+.cat.best .bar i{background:var(--good)}.cat.worst .bar i{background:var(--bad)}
+.cat .tag{font-size:11px;font-weight:700;margin-left:6px;padding:1px 7px;border-radius:99px}
+.cat.best .tag{color:var(--good);background:rgba(62,224,161,.14)}.cat.worst .tag{color:var(--bad);background:rgba(255,93,122,.14)}
+.coach{display:flex;flex-direction:column}
+#coachout{flex:1;font-size:14px;max-height:230px;overflow-y:auto;padding-right:6px}
+.coach .ph{margin-bottom:6px}.coach .acts{margin-top:10px!important}
+#coachout h3{font-size:14px!important;margin:10px 0 4px!important}#coachout .fz{font-size:15px!important}
+.wc{display:flex;gap:6px;margin-left:4px}.wc button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .2s}
+.wc button:hover{background:rgba(255,255,255,.18)}.wc .x:hover{background:#e81123;border-color:#e81123}
+body.frameless header{padding-top:14px}
+#coachout h3{font-size:16px;margin:14px 0 6px}
+#coachout .fz{font-size:17px;line-height:1.45;margin:0 0 4px}
+#coachout ol{margin:0;padding-left:20px;display:grid;gap:8px}
+#coachout li b{display:block}
+#coachout li span{color:var(--dim)}
+#coachout .ans{white-space:pre-wrap;margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.ask{display:flex;gap:8px;margin-top:14px}.ask input{flex:1}
+.think{display:inline-block;width:1.2em;text-align:left}
+.think::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+/* recap */
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line)}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:none;cursor:pointer;font-weight:600;color:var(--dim)}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.14);color:var(--ink)}
+.rlabel{min-width:150px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.rgrid div{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.rgrid span{font-size:13px;color:var(--dim)}.rgrid b{display:block;font:700 26px/1.15 Sora,sans-serif;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.rgrid em{font-style:normal;font-size:12px;color:var(--dim)}.rgrid em.up{color:var(--good)}.rgrid em.down{color:var(--bad)}
+.rsplit{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:760px){.rsplit{grid-template-columns:minmax(0,1fr)}}
+.rdays{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end;height:130px;padding:10px 12px 0;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.rdays div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--dim)}
+.rdays i{display:block;width:100%;max-width:26px;border-radius:5px 5px 2px 2px;min-height:3px;background:rgba(255,255,255,.08);transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.9,.25,1.1) both}
+.rhi{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:14px;color:var(--dim);display:grid;gap:8px}
+.rhi b{color:var(--ink)}
+.rai{margin-top:14px;font-size:15px;white-space:pre-wrap}
+/* chat popout + user card */
+.ico{min-width:44px;padding:0 10px;justify-content:center}
+.chatp.float{position:fixed;z-index:40;width:380px;height:560px;right:24px;bottom:24px;margin:0!important;resize:both;overflow:hidden;min-width:280px;min-height:260px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);animation:sheet .35s cubic-bezier(.2,.9,.25,1.1);background:linear-gradient(140deg,rgba(40,30,60,.82),rgba(12,10,20,.9))}
+.chatp.float .chathead{cursor:grab;user-select:none}.chatp.float .chathead:active{cursor:grabbing}
+.chatp.float .cstat .note{display:none}
+#chatfloat[aria-pressed=true]{background:rgba(145,70,255,.35)}
+body.compact .wrap>header,body.compact #main>section:not(#chatp),body.compact footer,body.compact #demobar,body.compact #empty{display:none!important}
+body.compact .wrap{padding:10px}body.compact #main{display:block!important}
+body.compact #chatp{position:fixed;inset:10px;height:auto;margin:0!important;resize:none}
+.chatbox .nm{all:unset;cursor:pointer;font-weight:700;border-radius:4px;padding:0 2px}
+.chatbox .nm:hover{background:rgba(255,255,255,.12)}.chatbox .nm:focus-visible{outline:2px solid var(--tw2)}
+.chatbox p.gone{opacity:.4;text-decoration:line-through}
+.bd{display:inline-block;font-size:10px;font-weight:800;padding:1px 5px;border-radius:4px;margin-right:4px;vertical-align:1px;color:#0b0b0b}
+.bd.b{background:#e91916;color:#fff}.bd.m{background:#00ad03;color:#fff}.bd.v{background:#e005b9;color:#fff}.bd.s{background:var(--tw2)}
+.ucard{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 16px);max-height:min(560px,calc(100vh - 16px));display:flex;flex-direction:column;padding:16px;background:linear-gradient(140deg,rgba(44,32,66,.9),rgba(12,10,20,.95));animation:sheet .3s cubic-bezier(.2,.9,.25,1.1)}
+.uhead{display:flex;align-items:center;gap:8px;cursor:grab;user-select:none}.uhead:active{cursor:grabbing}
+.uhead b{font:700 20px Sora,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uhead #uclose{margin-left:auto;min-height:36px;min-width:36px;padding:0}
+.ucard .note{margin:6px 0 10px}
+.umod{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.umod button{min-height:36px;padding:0 10px;border-radius:10px;font-size:13px}
+.umod .row2{display:flex;gap:6px;width:100%}
+.umod input{flex:1;min-height:36px;font-size:14px;padding:6px 10px}
+.umod .warn{color:var(--bad);border-color:rgba(255,93,122,.4)}
+.umod .warn.arm{background:var(--bad);color:#fff}
+.ulog{flex:1;min-height:120px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:6px}
+.ulog p{display:flex;gap:6px;align-items:baseline}.ulog p span{flex:1}
+.ulog .del{all:unset;cursor:pointer;color:var(--dim);font-size:12px;padding:0 4px;opacity:0}.ulog p:hover .del{opacity:1}.ulog .del:hover{color:var(--bad)}
+.modbox{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.modbox .note{margin:4px 0 10px}
+.code{font:800 34px Sora,sans-serif;letter-spacing:.12em;margin:4px 0 12px;color:var(--tw2)}
+/* switch */
+.sw{display:flex;align-items:center;gap:12px;cursor:pointer;color:var(--ink);font-size:15px;font-weight:600;min-height:44px}
+.sw input{appearance:none;width:52px;height:30px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;cursor:pointer;transition:background .25s;flex:none;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.sw input:checked{background:linear-gradient(150deg,#a970ff,#7b34f0)}
+.sw input:checked::after{transform:translateX(22px)}
+.tg{font-size:11px;font-weight:700;color:#e6d6ff;background:rgba(145,70,255,.25);border:1px solid rgba(191,148,255,.4);border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
+/* detail */
+.vod{position:relative;display:block;aspect-ratio:16/9;border-radius:16px;overflow:hidden;margin:-4px 0 18px;background:linear-gradient(135deg,#2a1450,#0d0718 60%,#14304a);border:1px solid var(--line);text-decoration:none;color:#fff}
+.vod img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .4s}
+.vod:hover img{transform:scale(1.06);filter:brightness(.75)}
+.vod .play{position:absolute;inset:0;display:grid;place-items:center}
+.vod .play span{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .3s}
+.vod:hover .play span{transform:scale(1.15);background:rgba(145,70,255,.7)}
+.vod .cap{position:absolute;left:14px;bottom:12px;font-size:13px;font-weight:600;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:99px}
+.vod.none{display:grid;place-items:center;text-align:center;color:var(--dim);font-size:14px;padding:20px;aspect-ratio:auto;min-height:120px}
+.dhead{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.dhead h2{font-size:clamp(22px,3vw,28px)}
+.dhead p{margin:6px 0 0;color:var(--dim);font-size:14px}
+.dstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.dstats div{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.dstats b{display:block;font:700 22px Sora,sans-serif;font-variant-numeric:tabular-nums}
+.dstats span{font-size:12px;color:var(--dim)}
+.meters{display:grid;gap:10px;margin-top:16px}
+.meters div{display:grid;grid-template-columns:130px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px;color:var(--dim)}
+.meters s{display:block;height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;text-decoration:none}
+.meters s i{display:block;height:100%;border-radius:6px;animation:fill 1s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+@keyframes fill{from{transform:scaleX(0)}}
+.dnote{margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:15px;white-space:pre-wrap}
+/* chat */
+.chatp{display:flex;flex-direction:column;height:380px}
+.chatbox{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:6px;font-size:14px;scroll-behavior:smooth}
+.chatbox p{margin:0;padding:4px 8px;border-radius:8px;overflow-wrap:anywhere;animation:msg .35s cubic-bezier(.2,.8,.2,1)}
+.chatbox p:hover{background:rgba(255,255,255,.06)}
+.chatbox b{font-weight:700}.chatbox time{color:var(--dim);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+@keyframes msg{from{opacity:0;transform:translateX(-10px)}}
+.chatbox .sys{color:var(--dim);font-style:italic}
+.chatlog{max-height:300px;margin-top:10px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:8px}
+.cstat{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+footer{margin-top:28px;color:var(--dim);font-size:13px;text-align:center}
+.tbar{display:none}
+@media (display-mode: window-controls-overlay){.tbar{display:block;position:fixed;top:0;left:env(titlebar-area-x,0);width:env(titlebar-area-width,100%);height:env(titlebar-area-height,32px);app-region:drag;-webkit-app-region:drag;z-index:60}
+ body{padding-top:env(titlebar-area-height,32px)}}
+header button,header a,header .chip{app-region:no-drag;-webkit-app-region:no-drag}
+</style>
+</head>
+<body>
+<div class="tbar" aria-hidden="true"></div>
+<div class="bgfx"><i></i><i></i><i></i><i></i></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 20V13"/><path d="M10 20V8"/><path d="M15 20V11"/><path d="M20 20V4"/></svg></div>
+    <div><h1>Stream Stats</h1><small id="sub">Deine Streams, deine Zahlen</small></div>
+  </div>
+  <span class="chip" id="twchip"><i></i><span>Twitch nicht verbunden</span></span>
+  <button class="btn" id="btn-tw">Twitch</button>
+  <button class="btn" id="btn-install" hidden>Als App installieren</button>
+  <button class="btn pri" id="btn-add">+ Stream eintragen</button>
+  <button class="btn ghost" id="btn-frame" hidden title="Windows-Rahmen ausblenden">Rand ausblenden</button>
+  <div class="wc" id="wc" hidden><button type="button" id="wc-min" aria-label="Minimieren"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.6"/></svg></button><button type="button" id="wc-max" aria-label="Maximieren"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><button type="button" id="wc-x" class="x" aria-label="Schließen"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+</header>
+
+<div id="demobar" class="g demo" hidden><span>Beispieldaten zum Ansehen. Nichts davon ist gespeichert.</span><button class="btn ghost" id="btn-demo-off">Beispiel schließen</button></div>
+
+<main id="main">
+  <section class="kpis" id="kpis"></section>
+  <section class="hero">
+    <div class="g panel lift"><span class="shine"></span>
+      <div class="ph"><h2 id="ctitle">Ø Zuschauer pro Stream</h2><p id="csub"></p></div>
+      <svg id="chart" role="img" aria-label="Durchschnittliche Zuschauer pro Stream, Farbe nach Bewertung"></svg>
+      <div class="legend"><span><i style="background:var(--good)"></i>Gut (8–10)</span><span><i style="background:var(--mid)"></i>Okay (5–7)</span><span><i style="background:var(--bad)"></i>Schlecht (1–4)</span><span><i style="background:rgba(255,255,255,.25)"></i>Noch nicht bewertet</span></div>
+    </div>
+    <div class="g panel lift"><span class="shine"></span>
+      <div class="ph"><h2>Bewertung</h2><p>Ø aller bewerteten Streams</p></div>
+      <div class="big" id="avgr">–<small> / 10</small></div>
+      <div class="dist" id="dist"></div>
+      <div class="last" id="last"></div>
+    </div>
+  </section>
+  <section class="duo">
+    <div class="g panel">
+      <div class="ph"><h2>Kategorien</h2><p id="catsub">nach Ø Zuschauern</p></div>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div class="g panel coach">
+      <div class="ph"><h2>Coach</h2><p id="coachwhen">KI-Auswertung deiner Streams</p></div>
+      <div id="coachout"><p class="note">Der Coach liest deine Zahlen, Bewertungen, Kategorien und Notizen und sagt dir, was du ändern kannst, damit es besser läuft.</p></div>
+      <form class="ask" id="askf" hidden><input class="f" id="askq" placeholder="Frag den Coach, z. B. Welcher Wochentag läuft am besten?" maxlength="300" autocomplete="off"><button class="btn" id="askb">Fragen</button></form>
+      <div class="acts" style="margin-top:14px"><button type="button" class="btn pri" id="coachb">Streams analysieren</button></div>
+    </div>
+  </section>
+  <section class="g panel recap" id="recap" style="margin-bottom:14px">
+    <div class="ph"><h2>Recap</h2>
+      <div class="tools"><div class="seg" role="group" aria-label="Zeitraum"><button type="button" id="rc-w" aria-pressed="true">Woche</button><button type="button" id="rc-m" aria-pressed="false">Monat</button></div>
+        <button type="button" class="btn ghost ico" id="rc-prev" aria-label="Vorheriger Zeitraum">‹</button><span class="rlabel" id="rc-label"></span><button type="button" class="btn ghost ico" id="rc-next" aria-label="Nächster Zeitraum">›</button></div></div>
+    <div id="rc-body"></div>
+  </section>
+  <section class="g panel chatp" id="chatp" hidden style="margin-bottom:14px">
+    <div class="ph chathead" id="chathead"><h2>Live-Chat</h2><div class="cstat"><span class="note" id="chatst">verbinde …</span>
+      <button type="button" hidden class="btn ghost ico" id="chatfloat" title="Als Popout lösen" aria-label="Als Popout lösen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M19 14v5H5V5h5"/></svg></button>
+      <button type="button" hidden class="btn ghost ico" id="chatcompact" title="Kompaktes Chat-Fenster" aria-label="Kompaktes Chat-Fenster"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7h4M10 11h4"/></svg></button>
+      <button type="button" class="btn" id="chatwin" title="Chat in eigenem Fenster öffnen">Chat-Fenster</button>
+      <a class="btn ghost" id="chatpop" target="_blank" rel="noopener">Auf Twitch</a></div></div>
+    <div class="chatbox" id="chatbox" aria-live="polite"></div>
+  </section>
+  <section class="g panel">
+    <div class="ph"><h2>Alle Streams</h2>
+      <div class="tools"><input id="q" type="search" placeholder="Suchen: Titel, Spiel, Notiz" aria-label="Streams durchsuchen">
+        <select id="sort" aria-label="Sortieren"><option value="date">Neueste zuerst</option><option value="rating">Beste Bewertung</option><option value="avg">Meiste Zuschauer</option><option value="unrated">Unbewertet zuerst</option></select></div>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<section id="empty" class="g empty" hidden>
+  <h2>Dein erster Stream fehlt noch</h2>
+  <p>Trag einen Stream von Hand ein oder melde dich mit Twitch an. Danach bewertest du jeden Stream auf einer Skala von 1 bis 10 und siehst, was gut läuft.</p>
+  <div class="tools"><button class="btn pri" id="e-add">Stream eintragen</button><button class="btn" id="e-tw">Mit Twitch verbinden</button><button class="btn ghost" id="e-demo">Beispiel ansehen</button></div>
+</section>
+<footer><button type="button" class="btn ghost" id="frame-back" hidden style="min-height:32px;font-size:13px;margin-bottom:6px">Windows-Rahmen wieder einblenden</button><br><span id="foot">Gespeichert in deinem Claude-Konto, nur für dich sichtbar.</span></footer>
+</div>
+
+<!-- Stream form -->
+<dialog id="dlg">
+<form class="g sheet" id="form" method="dialog">
+  <h2 id="ftitle">Stream eintragen</h2>
+  <p>Felder, die du nicht kennst, lässt du einfach leer.</p>
+  <div class="grid">
+    <label>Datum<input class="f" type="date" id="f-date" required></label>
+    <label>Dauer (Minuten)<input class="f" type="number" min="0" id="f-mins" inputmode="numeric"></label>
+    <label class="wide">Titel<input class="f" id="f-title" maxlength="140"></label>
+    <label>Spiel / Kategorie<input class="f" id="f-game" maxlength="80"></label>
+    <label>Ø Zuschauer<input class="f" type="number" min="0" id="f-avg" inputmode="numeric"></label>
+    <label>Peak Zuschauer<input class="f" type="number" min="0" id="f-peak" inputmode="numeric"></label>
+    <label>Neue Follower<input class="f" type="number" min="0" id="f-follows" inputmode="numeric"></label>
+    <label>Neue Subs<input class="f" type="number" min="0" id="f-subs" inputmode="numeric"></label>
+    <label>Chat-Nachrichten<input class="f" type="number" min="0" id="f-chat" inputmode="numeric"></label>
+  </div>
+  <fieldset>
+    <legend>Wie war der Stream?</legend>
+    <div class="scale" id="sc-rating" data-n="10"></div>
+    <div class="sl"><span>1 · richtig schlecht</span><span class="sv" id="sv-rating">nicht bewertet</span><span>10 · richtig gut</span></div>
+    <div class="subs">
+      <div><span class="note">Meine Stimmung</span><div class="scale s5" id="sc-myMood" data-n="5"></div><div class="sl"><span>mies</span><span>super</span></div></div>
+      <div><span class="note">Stimmung im Chat</span><div class="scale s5" id="sc-mood" data-n="5"></div></div>
+      <div><span class="note">Technik (Ton, Bild, Lags)</span><div class="scale s5" id="sc-tech" data-n="5"></div></div>
+      <div><span class="note">Meine Energie</span><div class="scale s5" id="sc-energy" data-n="5"></div></div>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <label class="sw wide"><input type="checkbox" id="f-together">Stream Together</label>
+      <label class="wide" id="f-partners-l" hidden>Mit wem? (Namen mit Komma trennen)<input class="f" id="f-partners" maxlength="200" placeholder="z. B. kanal1, kanal2"></label>
+      <label class="wide">VOD-Link (optional, wird bei Twitch-Streams automatisch gesetzt)<input class="f" id="f-vodUrl" type="url" placeholder="https://www.twitch.tv/videos/…"></label>
+    </div>
+    <label style="margin-top:14px">Notiz<textarea class="f" id="f-note" maxlength="1000" placeholder="Was lief gut, was willst du nächstes Mal anders machen?"></textarea></label>
+  </fieldset>
+  <div class="acts">
+    <button type="button" class="btn danger" id="f-del" hidden>Löschen</button>
+    <button type="button" class="btn ghost" id="f-cancel">Abbrechen</button>
+    <button type="submit" class="btn pri" id="f-save">Speichern</button>
+  </div>
+</form>
+</dialog>
+
+<!-- Twitch -->
+<dialog id="tdlg">
+<form class="g sheet" id="tform" method="dialog">
+  <h2>Mit Twitch verbinden</h2>
+  <p>Melde dich mit deinem Twitch-Konto an. Die Seite holt dann deine vergangenen Streams, zählt live die Zuschauer mit, solange sie offen ist, und zeigt deinen Chat mit Chatter-Karten und Moderation.</p>
+  <label id="t-cidrow" hidden>Client-ID der Twitch-App<input class="f" id="tw-client" autocomplete="off" placeholder="von dev.twitch.tv/console/apps"></label>
+  <div class="modbox" id="t-who" hidden><b>Verbunden</b><p class="note" id="t-whotxt"></p></div>
+  <p class="note">Deine Anmeldung bleibt nur in diesem Browser. Die Seite hat keinen eigenen Server und schickt deine Daten nirgendwo anders hin.</p>
+  <div class="log" id="tlog"></div>
+  <div class="acts">
+    <button type="button" class="btn danger" id="t-forget" hidden>Abmelden</button>
+    <button type="button" class="btn ghost" id="t-close">Schließen</button>
+    <button type="button" class="btn pri" id="t-login">Mit Twitch anmelden</button>
+    <button type="submit" class="btn pri" id="t-sync" hidden>Jetzt synchronisieren</button>
+  </div>
+</form>
+</dialog>
+
+<dialog id="mdlg">
+<div class="g sheet">
+  <div class="mtabs" id="mtabs" role="group" aria-label="Wert wählen"></div>
+  <div class="verdict" id="verdict"></div>
+  <svg id="tchart" role="img" aria-label="Verlauf über die Zeit"></svg>
+  <div class="tfacts" id="tfacts"></div>
+  <div class="acts"><button type="button" class="btn ghost" id="m-close">Schließen</button></div>
+</div>
+</dialog>
+
+<dialog id="ddlg">
+<div class="g sheet" id="dsheet">
+  <div id="dvod"></div>
+  <div class="dhead"><div><h2 id="dtitle"></h2><p id="dmeta"></p></div><span class="pill" id="dpill"></span></div>
+  <div class="dstats" id="dstats"></div>
+  <div class="meters" id="dmeters"></div>
+  <div class="dnote" id="dnote" hidden></div>
+  <fieldset><legend>Chat aus diesem Stream</legend><div id="dchat" class="note"></div></fieldset>
+  <div class="acts"><button type="button" class="btn ghost" id="d-close">Schließen</button><a class="btn" id="d-vod" target="_blank" rel="noopener" hidden>VOD ansehen</a><button type="button" class="btn pri" id="d-edit">Bearbeiten</button></div>
+</div>
+</dialog>
+
+<div class="g ucard" id="ucard" hidden role="dialog" aria-label="Chatter">
+  <div class="uhead" id="uhead"><b id="uname"></b><span id="ubadges"></span><button type="button" class="btn ghost ico" id="uclose" aria-label="Schließen">✕</button></div>
+  <p class="note" id="umeta"></p>
+  <div class="umod" id="umod"></div>
+  <div class="chatbox ulog" id="ulog"></div>
+</div>
+
+<div class="g toast" id="toast" role="status"><span id="tmsg"></span><button class="btn ghost" id="tundo" hidden>Rückgängig</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ld=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('de-DE');
+const hm=m=>m==null?'–':(m>=60?Math.floor(m/60)+' h '+(m%60?pad(m%60):''):m+' min').trim();
+const rc=r=>r==null?'rgba(255,255,255,.25)':r>=8?'var(--good)':r>=5?'var(--mid)':'var(--bad)';
+const rword=r=>['','richtig schlecht','schlecht','schwach','mäßig','okay','ganz gut','gut','sehr gut','stark','richtig gut'][r]||'nicht bewertet';
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const vodUrl=x=>/^https:\/\//.test(x.vodUrl||'')?x.vodUrl:x.vodId?'https://www.twitch.tv/videos/'+encodeURIComponent(x.vodId):'';
+let animList=true,animChart=true;const shown={};
+
+/* ---------- storage ---------- */
+let streams=[], demo=false, store=null, ready=false;
+const LS='streamstats.v1';
+const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch{return[]}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(streams))}catch{}};
+const local={put:async s=>{const i=streams.findIndex(x=>x.id===s.id);i<0?streams.push(s):streams[i]=s;lsSave();render()},
+  del:async id=>{streams=streams.filter(x=>x.id!==id);lsSave();render()}};
+store=local;
+
+let coachDoc=null;
+async function initDb(){
+  const fallback=msg=>{if(ready)return;streams=lsLoad();ready=true;store=local;$('foot').textContent=msg;render()};
+  try{
+    let db=null,user=null;
+    try{[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')])}catch{}
+    if(!db||!user)return fallback('Gespeichert nur in diesem Browser.');
+    const uid=await user.id();
+    const col=db.collection('data/users/'+uid+'/lists/streams');
+    coachDoc=db.doc('data/users/'+uid+'/lists/coach/last');
+    const timer=setTimeout(()=>fallback('Konto-Speicher nicht erreichbar, gespeichert in diesem Browser.'),10000);
+    let migrated=false;
+    const dbStore={put:async s=>{const {id,...rest}=s;const i=streams.findIndex(x=>x.id===id);i<0?streams.push(s):streams[i]=s;render();await col.doc(id).set(rest)},
+      del:async id=>{streams=streams.filter(x=>x.id!==id);render();await col.doc(id).delete()}};
+    col.onSnapshot(snap=>{clearTimeout(timer);
+      if(!ready||store===dbStore){store=dbStore;streams=snap.docs.map(d=>({...d.data(),id:d.id}));ready=true;render();$('foot').textContent='Gespeichert in deinem Claude-Konto, nur für dich sichtbar.'}
+      // move streams saved only in this browser into the account, once
+      if(!migrated&&!snap.metadata?.fromCache){migrated=true;const old=lsLoad().filter(o=>!streams.some(x=>x.id===o.id));
+        if(old.length)(async()=>{for(const o of old)await dbStore.put(o);try{localStorage.removeItem(LS)}catch{}})().catch(console.error)}},
+      err=>{clearTimeout(timer);console.error(err);fallback('Konto-Speicher nicht erreichbar, gespeichert in diesem Browser.')});
+  }catch(e){console.error(e);fallback('Gespeichert nur in diesem Browser.')}
+}
+const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- sample (demo only, never saved) ---------- */
+function sample(){
+  const games=['Just Chatting','Valorant','Minecraft','Elden Ring','Just Chatting','Fortnite'];
+  const out=[];const t=new Date();
+  for(let i=0;i<14;i++){const d=new Date(t);d.setDate(t.getDate()-i*2-1);
+    const base=38+ (14-i)*3 + Math.round(Math.sin(i*1.7)*9);const r=[8,6,9,4,7,7,5,8,3,6,7,9,5,6][i];
+    out.push({id:'demo'+i,date:ld(d),title:['Ranked bis Mitternacht','Chill-Stream mit Community','Neues Spiel, erster Eindruck','Viewer-Games','Bossrush','Q&A und Setup-Tour','Speedrun-Versuche'][i%7],game:games[i%6],
+      mins:120+((i*37)%150),avg:base,peak:Math.round(base*1.6),follows:Math.max(0,Math.round(base/5+(r-5)*2)),subs:i%3,chat:base*28,rating:i===0?null:r,mood:Math.min(5,Math.max(1,Math.round(r/2))),tech:i===3?2:4,energy:3+(i%3===0),note:i===3?'Mikro hat gerauscht.':'',src:i%2?'twitch':'manual',myMood:[4,3,5,2,4,4,3,5,2,3,4,5,3,4][i],together:i%4===1,partners:i%4===1?'pixelpanda, nachtfalke':'',vodId:i%2?'demo':''})}
+  return out;
+}
+
+/* ---------- render ---------- */
+const data=()=>demo?sample():streams;
+function render(){
+  const all=data().slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  const has=all.length>0;
+  $('main').hidden=!has;$('empty').hidden=has||!ready;$('demobar').hidden=!demo;
+  if(!has)return;
+  kpis(all);drawChart();ratingPanel(all);cats(all);recap();list(all);
+}
+const avgOf=(a,k)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+function trend(all,k){const v=all.filter(x=>x[k]!=null);if(v.length<4)return'';const h=Math.min(5,Math.floor(v.length/2));
+  const a=avgOf(v.slice(0,h),k),b=avgOf(v.slice(h,h*2),k);if(!b)return'';const p=Math.round((a-b)/b*100);
+  return `<em class="${p>=0?'up':'down'}">${p>=0?'+':''}${p} % vs. die ${h} davor</em>`}
+function kpis(all){
+  const mins=all.reduce((s,x)=>s+(x.mins||0),0);const fol=all.reduce((s,x)=>s+(x.follows||0),0);
+  const peak=Math.max(0,...all.map(x=>x.peak||0));const pk=all.find(x=>x.peak===peak);
+  const t=[
+    ['Ø Zuschauer',fmt(avgOf(all,'avg')),trend(all,'avg')||'<em>über alle Streams</em>'],
+    ['Höchster Peak',peak?fmt(peak):'–',pk?`<em>${esc(pd(pk.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'}))} · ${esc(pk.game||'')}</em>`:'<em>&nbsp;</em>'],
+    ['Streamzeit',hm(mins),`<em>${all.length} Streams</em>`],
+    ['Neue Follower',fmt(fol),trend(all,'follows')||'<em>gesamt</em>'],
+    ['Ø Bewertung',avgOf(all,'rating')==null?'–':avgOf(all,'rating').toFixed(1).replace('.',','),trend(all,'rating')||'<em>von 10</em>']];
+  const raw=[avgOf(all,'avg'),peak||null,mins,fol,avgOf(all,'rating')];
+  const fm=[fmt,fmt,hm,fmt,v=>v==null?'–':v.toFixed(1).replace('.',',')];
+  const first=!$('kpis').children.length;
+  const mk=['avg','peak','mins','follows','rating'];
+  $('kpis').innerHTML=t.map(([l,v,e],i)=>`<div class="g kpi lift tilt${first?' in':''}" style="--d:${i*70}ms" role="button" tabindex="0" data-m="${mk[i]}" aria-label="${l}: Verlauf ansehen"><span class="shine"></span><span>${l}<svg class="kgo" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 17l6-6 4 4 6-8"/></svg></span><b>${v}</b>${e}</div>`).join('');
+  [...$('kpis').querySelectorAll('b')].forEach((b,i)=>{const to=raw[i],from=shown[i]??(first?0:to);shown[i]=to;
+    if(to==null||from===to||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    const t0=performance.now(),D=1100;const step=now=>{const k=Math.min(1,(now-t0)/D),e=1-(1-k)**3,v=from+(to-from)*e;
+      b.textContent=fm[i](i===4?v:Math.round(v));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+}
+let ro;
+function drawChart(){
+  const svg=$('chart');const W=svg.clientWidth||600,H=300,pl=36,pb=28,pt=10;
+  const pts=data().slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-24);
+  const hasAvg=pts.some(p=>p.avg!=null);const key=hasAvg?'avg':'views';
+  $('ctitle').textContent=hasAvg?'Ø Zuschauer pro Stream':'VOD-Aufrufe pro Stream';
+  $('csub').textContent=`letzte ${pts.length} Streams · Punkt = Peak`;
+  const max=Math.max(1,...pts.map(p=>Math.max(p[key]||0,hasAvg?p.peak||0:0)));
+  const step=Math.pow(10,Math.floor(Math.log10(max)));const top=Math.max(4,Math.ceil(max/step)*step);
+  const y=v=>pt+(H-pt-pb)*(1-v/top);const bw=(W-pl)/Math.max(pts.length,1);
+  let g='';for(let i=0;i<=4;i++){const v=top*i/4;g+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
+  const every=Math.ceil(pts.length/(W/70));
+  g+=pts.map((p,i)=>{const x=pl+i*bw+bw*.18,w=bw*.64,v=p[key]||0;const c=rc(p.rating);
+    const an=animChart?` class="grow" style="--d:${i*45}ms"`:'';
+    let s=`<rect${an} x="${x}" y="${y(v)}" width="${w}" height="${Math.max(0,y(0)-y(v))}" rx="${Math.min(8,w/3)}" fill="${c}" opacity=".9"><title>${esc(p.date)} · ${esc(p.title||'')} · ${fmt(v)}${p.rating?' · Bewertung '+p.rating:''}</title></rect>`;
+    if(hasAvg&&p.peak)s+=`<circle${animChart?` class="dot" style="--d:${500+i*45}ms"`:''} cx="${x+w/2}" cy="${y(p.peak)}" r="3.5" fill="#fff"/>`;
+    if(i%every===0)s+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle">${pd(p.date).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}</text>`;
+    return s}).join('');
+  if(!pts.some(p=>p[key]))g+=`<text x="${(W+pl)/2}" y="${H/2}" text-anchor="middle">Trag Zuschauerzahlen ein, dann erscheinen hier Balken.</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;if(svg.clientWidth){animChart=false;lastW=svg.clientWidth}
+}
+let lastW=0;ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(!$('main').hidden&&w&&w!==lastW){if(!lastW)animChart=true;drawChart()}});ro.observe($('chart'));
+function ratingPanel(all){
+  const r=all.filter(x=>x.rating!=null);const a=avgOf(r,'rating');
+  $('avgr').innerHTML=(a==null?'–':esc(a.toFixed(1).replace('.',',')))+'<small> / 10</small>';
+  $('avgr').style.color=a==null?'':rc(Math.round(a));
+  const b=[['Gut 8–10',x=>x>=8,'var(--good)'],['Okay 5–7',x=>x>=5&&x<8,'var(--mid)'],['Schlecht 1–4',x=>x<5,'var(--bad)']];
+  const n=b.map(([,f])=>r.filter(x=>f(x.rating)).length);const m=Math.max(1,...n);
+  $('dist').innerHTML=b.map(([l,,c],i)=>`<div><span>${l}</span><s style="width:${n[i]/m*100}%;background:${c}"></s><span>${n[i]}</span></div>`).join('');
+  const un=all.filter(x=>x.rating==null).length;
+  const best=r.slice().sort((x,y)=>y.rating-x.rating)[0];
+  $('last').innerHTML=(un?`<b>${un} ${un>1?'Streams warten':'Stream wartet'} auf deine Bewertung.</b><br>`:'')+
+    (best?`Bester Stream: <b>${esc(best.title||best.game||best.date)}</b> mit ${best.rating}/10.`:'Bewerte deine Streams, dann siehst du hier, welche am besten liefen.');
+}
+function catStats(all){
+  const useAvg=all.some(x=>x.avg!=null);const k=useAvg?'avg':'views';const m={};
+  all.forEach(x=>{const g=(x.game||'').trim()||'Ohne Kategorie';(m[g]??=[]).push(x)});
+  return {useAvg,list:Object.entries(m).map(([g,a])=>({g,n:a.length,v:avgOf(a,k),peak:Math.max(0,...a.map(x=>x.peak||0))||null,pavg:avgOf(a,'peak'),r:avgOf(a,'rating'),f:avgOf(a,'follows')}))
+    .filter(c=>c.v!=null).sort((a,b)=>b.v-a.v)}}
+function cats(all){const {useAvg,list:c}=catStats(all);
+  $('catsub').textContent=useAvg?'nach Ø Zuschauern':'nach Ø VOD-Aufrufen';
+  if(!c.length){$('cats').innerHTML='<p class="note">Trag bei deinen Streams Kategorie und Zuschauer ein, dann siehst du hier, welche Spiele am besten laufen.</p>';return}
+  const mx=Math.max(...c.map(x=>x.pavg||x.v));const two=c.length>1;
+  $('cats').innerHTML=c.slice(0,8).map((x,i)=>`<div class="cat${two&&i===0?' best':''}${two&&i===c.length-1&&c.length<=8?' worst':''}">
+    <b>${esc(x.g)}${two&&i===0?'<span class="tag">läuft am besten</span>':''}${two&&i===c.length-1&&c.length<=8?'<span class="tag">schwächste</span>':''}</b>
+    <em>Ø ${fmt(x.v)}${x.peak?' · Peak '+fmt(x.peak):''} · ${x.n} ${x.n>1?'Streams':'Stream'}</em>
+    <span class="bar">${x.pavg?`<u style="width:${x.pavg/mx*100}%"></u>`:''}<i style="width:${x.v/mx*100}%;animation-delay:${i*80}ms"></i></span></div>`).join('')+
+    (c.some(x=>x.pavg)?'<p class="note" style="margin:4px 0 0">Kräftiger Balken: Ø Zuschauer. Heller Balken dahinter: Ø Peak.</p>':'');
+}
+function list(all){
+  const q=$('q').value.trim().toLowerCase();const s=$('sort').value;
+  let v=all.filter(x=>!q||[x.title,x.game,x.note].join(' ').toLowerCase().includes(q));
+  if(s==='rating')v.sort((a,b)=>(b.rating??-1)-(a.rating??-1));
+  if(s==='avg')v.sort((a,b)=>(b.avg??b.views??0)-(a.avg??a.views??0));
+  if(s==='unrated')v.sort((a,b)=>(a.rating==null?0:1)-(b.rating==null?0:1));
+  const an=animList;animList=false;
+  $('list').innerHTML=v.length?v.map((x,i)=>{const d=pd(x.date);return `<button class="g row lift${an?' in':''}" style="--d:${Math.min(i,14)*40}ms" data-id="${esc(x.id)}">
+    <span class="d">${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}<small>${WD[d.getDay()]} · ${d.getFullYear()}</small></span>
+    <span class="t">${esc(x.title||'Ohne Titel')}<small>${esc(x.game||'')}${x.src==='twitch'?' · <span class="src">Twitch</span>':''}${x.together?' <span class="tg">Stream Together</span>':''}</small></span>
+    <span class="n k">${x.avg!=null?fmt(x.avg):fmt(x.views)}<small>${x.avg!=null?'Ø Zuschauer':'VOD-Aufrufe'}</small></span>
+    <span class="n">${fmt(x.peak)}<small>Peak</small></span>
+    <span class="n">${hm(x.mins)}<small>Dauer</small></span>
+    <span class="n">${x.follows!=null?'+'+fmt(x.follows):'–'}<small>Follower</small></span>
+    ${x.rating!=null?`<span class="pill" style="background:${rc(x.rating)}">${x.rating}</span>`:`<span class="pill none">jetzt bewerten</span>`}
+  </button>`}).join(''):'<p class="note">Nichts gefunden.</p>';
+}
+addEventListener('claude:export',e=>e.detail.setRows('#list',data().map(x=>({Datum:x.date,Titel:x.title||'',Spiel:x.game||'','Ø Zuschauer':x.avg??'',Peak:x.peak??'','Dauer (min)':x.mins??'',Follower:x.follows??'',Subs:x.subs??'',Chat:x.chat??'','VOD-Aufrufe':x.views??'',Bewertung:x.rating??'',Stimmung:x.mood??'',Technik:x.tech??'',Energie:x.energy??'','Meine Stimmung':x.myMood??'','Stream Together':x.together?'ja'+(x.partners?' ('+x.partners+')':''):'nein',VOD:vodUrl(x),Notiz:x.note||''}))));
+
+/* glass highlight follows pointer */
+document.addEventListener('pointermove',e=>{const el=e.target.closest?.('.g');if(!el)return;const r=el.getBoundingClientRect();
+  el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px');
+  if(el.classList.contains('tilt')){el.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*5+'deg');el.style.setProperty('--rx',(.5-(e.clientY-r.top)/r.height)*5+'deg')}},{passive:true});
+document.addEventListener('pointerout',e=>{const el=e.target.closest?.('.tilt');if(el&&!el.contains(e.relatedTarget)){el.style.setProperty('--rx','0deg');el.style.setProperty('--ry','0deg')}});
+
+/* ---------- form ---------- */
+const scales={rating:null,myMood:null,mood:null,tech:null,energy:null};
+function buildScale(k){const el=$('sc-'+k);const n=+el.dataset.n;
+  el.innerHTML=Array.from({length:n},(_,i)=>`<button type="button" data-v="${i+1}" aria-label="${k} ${i+1}">${i+1}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;scales[k]=scales[k]===v?null:v;paintScale(k,true)}}
+function paintScale(k,bump){const el=$('sc-'+k);const n=+el.dataset.n;
+  [...el.children].forEach(b=>{const v=+b.dataset.v;const on=scales[k]!=null&&v<=scales[k];b.classList.toggle('sel',on);b.classList.remove('top');if(bump&&v===scales[k]){void b.offsetWidth;b.classList.add('top')}
+    b.setAttribute('aria-pressed',scales[k]===v);b.style.background=on?rc(Math.round(scales[k]*10/n)):''});
+  if(k==='rating')$('sv-rating').textContent=scales.rating?scales.rating+' · '+rword(scales.rating):'nicht bewertet'}
+Object.keys(scales).forEach(buildScale);
+const F=['date','mins','title','game','avg','peak','follows','subs','chat','note','partners','vodUrl'];
+const TXT=['date','title','game','note','partners','vodUrl'];
+$('f-together').onchange=()=>{$('f-partners-l').hidden=!$('f-together').checked};
+let editing=null;
+function openForm(x){
+  if(demo){toast('Das ist nur das Beispiel. Schließ es, um eigene Streams einzutragen.');return}
+  editing=x||null;$('ftitle').textContent=x?'Stream bearbeiten':'Stream eintragen';$('f-del').hidden=!x;
+  F.forEach(k=>$('f-'+k).value=x?.[k]??'');if(!x)$('f-date').value=ld(new Date());
+  $('f-together').checked=!!x?.together;$('f-partners-l').hidden=!x?.together;
+  Object.keys(scales).forEach(k=>{scales[k]=x?.[k]??null;paintScale(k)});
+  $('dlg').showModal();if(x&&x.rating==null)$('sc-rating').querySelector('button').focus();
+}
+$('form').addEventListener('submit',async e=>{e.preventDefault();
+  const s={...(editing||{}),id:editing?.id||newId(),ts:editing?.ts||Date.now(),src:editing?.src||'manual'};
+  F.forEach(k=>s[k]=TXT.includes(k)?$('f-'+k).value.trim():num($('f-'+k).value));
+  s.together=$('f-together').checked;if(!s.together)s.partners='';
+  Object.assign(s,scales);const r=$('f-save').getBoundingClientRect();$('dlg').close();
+  try{await store.put(s);toast(s.rating>=8?'Gespeichert. Starker Stream!':'Gespeichert.');if(s.rating>=8)confetti(r.left+r.width/2,r.top,s.rating>=9?160:80)}catch(err){console.error(err);toast('Speichern hat nicht geklappt: '+err.message)}});
+$('f-cancel').onclick=()=>$('dlg').close();
+$('f-del').onclick=async()=>{const x=editing;$('dlg').close();
+  try{await store.del(x.id);toast('Stream gelöscht.',async()=>{await store.put(x);toast('Wiederhergestellt.')})}catch(err){toast('Löschen hat nicht geklappt.')}};
+$('list').onclick=e=>{const b=e.target.closest('.row');if(!b)return;const x=data().find(s=>s.id===b.dataset.id);if(x)openDetail(x)};
+let cur=null;
+function openDetail(x){cur=x;const d=pd(x.date);const u=vodUrl(x);
+  $('dtitle').textContent=x.title||'Ohne Titel';
+  $('dmeta').innerHTML=esc(d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+(x.game?' · '+esc(x.game):'')+(x.together?` · <span class="tg">Stream Together${x.partners?' mit '+esc(x.partners):''}</span>`:'');
+  const p=$('dpill');p.className='pill'+(x.rating==null?' none':'');p.style.background=x.rating==null?'':rc(x.rating);p.textContent=x.rating??'offen';
+  const st=[['Ø Zuschauer',fmt(x.avg)],['Peak',fmt(x.peak)],['Dauer',hm(x.mins)],['Follower',x.follows!=null?'+'+fmt(x.follows):'–'],['Subs',fmt(x.subs)],['Chat-Nachr.',fmt(x.chat)],['VOD-Aufrufe',fmt(x.views)]].filter(([,v])=>v!=='–');
+  $('dstats').innerHTML=st.map(([l,v])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')||'<p class="note">Noch keine Zahlen eingetragen.</p>';
+  const m=[['Gesamt',x.rating,10],['Meine Stimmung',x.myMood,5],['Stimmung im Chat',x.mood,5],['Technik',x.tech,5],['Meine Energie',x.energy,5]];
+  $('dmeters').innerHTML=m.map(([l,v,n],i)=>`<div><span>${l}</span><s><i style="width:${v?v/n*100:0}%;background:${rc(v?Math.round(v*10/n):null)};animation-delay:${i*90}ms"></i></s><span>${v?v+'/'+n:'–'}</span></div>`).join('');
+  $('dnote').hidden=!x.note;$('dnote').textContent=x.note||'';
+  $('d-vod').hidden=!u;if(u)$('d-vod').href=u;
+  $('dvod').innerHTML=u?`<a class="vod" href="${esc(u)}" target="_blank" rel="noopener"><span class="play"><span><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></span><span class="cap">VOD auf Twitch ansehen</span></a>`
+    :`<div class="vod none">Kein VOD verknüpft. Trag beim Bearbeiten einen VOD-Link ein, oder verbinde Twitch.</div>`;
+  if(u)loadThumb(x).then(src=>{if(src&&cur===x){const a=$('dvod').querySelector('.vod');const im=new Image();im.alt='';im.src=src;a.prepend(im)}});
+  showChatLog(x);
+  $('ddlg').showModal();
+}
+$('d-close').onclick=()=>$('ddlg').close();
+$('d-edit').onclick=()=>{$('ddlg').close();openForm(cur)};
+$('ddlg').addEventListener('click',e=>{if(e.target===$('ddlg'))$('ddlg').close()});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+$('q').oninput=$('sort').onchange=()=>{animList=true;list(data().slice().sort((a,b)=>b.date.localeCompare(a.date)))};
+$('btn-add').onclick=$('e-add').onclick=()=>openForm();
+$('e-demo').onclick=()=>{demo=true;animList=animChart=true;for(const k in shown)delete shown[k];$('kpis').innerHTML='';render()};
+$('btn-demo-off').onclick=()=>{demo=false;render()};
+
+/* ---------- recaps: week / month ---------- */
+let rmode='w',roff=0;const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function period(mode,off){const t=new Date();let a,b;
+  if(mode==='w'){a=new Date(t.getFullYear(),t.getMonth(),t.getDate()-((t.getDay()+6)%7)+off*7);b=new Date(a);b.setDate(a.getDate()+7)}
+  else{a=new Date(t.getFullYear(),t.getMonth()+off,1);b=new Date(a.getFullYear(),a.getMonth()+1,1)}
+  return{a,b,from:ld(a),to:ld(new Date(b-864e5))}}
+function sumUp(list){const S=k=>list.reduce((s,x)=>s+(x[k]||0),0);return{n:list.length,mins:S('mins'),fol:S('follows'),subs:S('subs'),chat:S('chat'),avg:avgOf(list,'avg'),peak:Math.max(0,...list.map(x=>x.peak||0))||null,r:avgOf(list,'rating'),mood:avgOf(list,'myMood')}}
+function delta(a,b){if(a==null||!b)return'';const p=Math.round((a-b)/b*100);return p===0?'<em>wie davor</em>':`<em class="${p>0?'up':'down'}">${p>0?'+':''}${p} % vs. davor</em>`}
+function recap(){
+  const P=period(rmode,roff),Q=period(rmode,roff-1);
+  const inP=x=>x.date>=P.from&&x.date<=P.to,inQ=x=>x.date>=Q.from&&x.date<=Q.to;
+  const L=data().filter(inP).sort((a,b)=>a.date.localeCompare(b.date)),A=sumUp(L),B=sumUp(data().filter(inQ));
+  $('rc-label').textContent=rmode==='w'?`${P.a.toLocaleDateString('de-DE',{day:'numeric',month:'short'})} – ${new Date(P.b-864e5).toLocaleDateString('de-DE',{day:'numeric',month:'short'})}`:MON[P.a.getMonth()]+' '+P.a.getFullYear();
+  $('rc-next').disabled=roff>=0;
+  if(!L.length){$('rc-body').innerHTML=`<p class="note">In ${rmode==='w'?'dieser Woche':'diesem Monat'} gibt es keine Streams.${B.n?' Davor waren es '+B.n+'.':''}</p>`;return}
+  const f1=v=>v==null?'–':v.toFixed(1).replace('.',',');
+  const tiles=[['Streams',String(A.n),delta(A.n,B.n)],['Streamzeit',hm(A.mins),delta(A.mins,B.mins)],['Ø Zuschauer',fmt(A.avg),delta(A.avg,B.avg)],['Höchster Peak',fmt(A.peak),delta(A.peak,B.peak)],
+    ['Neue Follower',A.fol?'+'+fmt(A.fol):'–',delta(A.fol,B.fol)],['Ø Bewertung',f1(A.r),delta(A.r,B.r)]];
+  // days
+  const days=[];for(let d=new Date(P.a);d<P.b;d.setDate(d.getDate()+1))days.push(ld(d));
+  const per=days.map(d=>L.filter(x=>x.date===d));const key=L.some(x=>x.avg!=null)?'avg':'mins';const mx=Math.max(1,...per.map(a=>Math.max(0,...a.map(x=>x[key]||0))));
+  const bars=per.map((a,i)=>{const v=Math.max(0,...a.map(x=>x[key]||0));const r=avgOf(a,'rating');const d=pd(days[i]);
+    return `<div title="${esc(days[i])}${a.length?' · '+(key==='avg'?'Ø '+fmt(v)+' Zuschauer':hm(v)):''}"><i style="height:${a.length?Math.max(6,v/mx*100):3}%;${a.length?'background:'+(r!=null?rc(Math.round(r)):'var(--tw2)'):''};animation-delay:${i*25}ms"></i><span>${rmode==='w'?WD[d.getDay()]:d.getDate()%5===1||days.length<10?d.getDate():''}</span></div>`}).join('');
+  const best=L.filter(x=>x.rating!=null).sort((a,b)=>b.rating-a.rating)[0]||L.slice().sort((a,b)=>(b.avg||0)-(a.avg||0))[0];
+  const cat=catStats(L).list[0];const tog=L.filter(x=>x.together).length;
+  const hi=[best&&`Bester Stream: <b>${esc(best.title||best.game||best.date)}</b>${best.rating!=null?' ('+best.rating+'/10)':''}`,cat&&cat.g!=='Ohne Kategorie'&&`Stärkste Kategorie: <b>${esc(cat.g)}</b> mit Ø ${fmt(cat.v)}`,
+    A.subs?`Neue Subs: <b>${fmt(A.subs)}</b>`:'',A.chat?`Chat-Nachrichten: <b>${fmt(A.chat)}</b>`:'',tog?`Stream Together: <b>${tog}×</b>`:'',A.mood!=null?`Deine Stimmung: <b>${f1(A.mood)}/5</b>`:''].filter(Boolean);
+  $('rc-body').innerHTML=`<div class="rgrid">${tiles.map(([l,v,e])=>`<div><span>${l}</span><b>${esc(v)}</b>${e||'<em>&nbsp;</em>'}</div>`).join('')}</div>
+    <div class="rsplit"><div><div class="rdays" aria-label="${key==='avg'?'Ø Zuschauer':'Streamzeit'} pro Tag">${bars}</div><p class="note" style="margin:6px 0 0">${key==='avg'?'Ø Zuschauer':'Streamzeit'} pro Tag, Farbe = Bewertung</p></div>
+    <div class="rhi">${hi.map(h=>`<span>${h}</span>`).join('')}${window.claude?'<button type="button" class="btn" id="rc-ai">Recap vom Coach</button>':''}</div></div><div class="rai" id="rc-aitxt"></div>`;
+  if($('rc-ai'))$('rc-ai').onclick=async()=>{const o=$('rc-aitxt'),b=$('rc-ai');b.disabled=true;o.textContent='Coach schreibt deinen Recap …';
+    try{const sm=await getSampler();if(!sm)throw{message:'Der Coach ist in dieser Ansicht nicht verfügbar.'};
+      await sm(COACH+JSON.stringify({zeitraum:$('rc-label').textContent,art:rmode==='w'?'Woche':'Monat',summe:A,vorherigerZeitraum:B,streams:L.map(x=>({datum:x.date,kategorie:x.game,titel:x.title,avg:x.avg,peak:x.peak,dauerMin:x.mins,follower:x.follows,bewertung:x.rating,meineStimmung:x.myMood,streamTogether:x.together?x.partners||'ja':undefined,notiz:x.note}))})+
+        '\n\nSchreib einen kurzen Recap für diesen Zeitraum (höchstens 110 Wörter, ohne Markdown): was war das Highlight, was lief schwächer als im Zeitraum davor, und ein konkretes Ziel für '+(rmode==='w'?'nächste Woche':'nächsten Monat')+'.',{onText:({text})=>{o.textContent=text}})}
+    catch(e){o.textContent=e?.code==='rate_limited'?'Gerade zu viele Anfragen, versuch es gleich nochmal.':'Das hat nicht geklappt: '+(e?.message||e)}finally{b.disabled=false}};
+}
+$('rc-w').onclick=()=>{rmode='w';roff=0;$('rc-w').setAttribute('aria-pressed',true);$('rc-m').setAttribute('aria-pressed',false);recap()};
+$('rc-m').onclick=()=>{rmode='m';roff=0;$('rc-m').setAttribute('aria-pressed',true);$('rc-w').setAttribute('aria-pressed',false);recap()};
+$('rc-prev').onclick=()=>{roff--;recap()};$('rc-next').onclick=()=>{if(roff<0){roff++;recap()}};
+
+/* ---------- trend over time per stat ---------- */
+const MET=[['avg','Ø Zuschauer',fmt],['peak','Peak',fmt],['mins','Dauer',hm],['follows','Neue Follower',fmt],['rating','Bewertung',v=>v==null?'–':(+v).toFixed(1).replace('.',',')],
+  ['subs','Subs',fmt],['chat','Chat-Nachrichten',fmt],['views','VOD-Aufrufe',fmt],['myMood','Meine Stimmung',v=>v==null?'–':(+v).toFixed(1).replace('.',',')]];
+let mcur='avg';let tro=new ResizeObserver(()=>{if($('mdlg').open)drawTrend()});tro.observe($('tchart'));
+function openTrend(k){mcur=k;const has=MET.filter(([m])=>data().some(x=>x[m]!=null));
+  $('mtabs').innerHTML=has.map(([m,l])=>`<button type="button" data-m="${m}" aria-pressed="${m===k}">${l}</button>`).join('');
+  if(!$('mdlg').open)$('mdlg').showModal();drawTrend()}
+$('mtabs').onclick=e=>{const b=e.target.closest('button');if(b)openTrend(b.dataset.m)};
+$('m-close').onclick=()=>$('mdlg').close();$('mdlg').addEventListener('click',e=>{if(e.target===$('mdlg'))$('mdlg').close()});
+$('kpis').onclick=e=>{const t=e.target.closest('.kpi');if(t)openTrend(t.dataset.m)};
+$('kpis').onkeydown=e=>{const t=e.target.closest('.kpi');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTrend(t.dataset.m)}};
+function drawTrend(){
+  const [k,label,f]=MET.find(m=>m[0]===mcur);
+  const pts=data().filter(x=>x[k]!=null).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  const n=pts.length,vals=pts.map(x=>+x[k]);
+  // linear trend
+  let slope=0,icpt=vals[0]||0;if(n>1){const mx=(n-1)/2,my=vals.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;vals.forEach((v,i)=>{sxy+=(i-mx)*(v-my);sxx+=(i-mx)**2});slope=sxy/sxx;icpt=my-slope*mx}
+  const h=Math.max(1,Math.floor(n/2));const a1=n>1?vals.slice(0,h).reduce((a,b)=>a+b,0)/h:null,a2=n>1?vals.slice(-h).reduce((a,b)=>a+b,0)/h:null;
+  const pct=a1?Math.round((a2-a1)/a1*100):null;
+  const dir=n<3?0:Math.abs(pct??0)<5?0:pct>0?1:-1;
+  const col=dir>0?'var(--good)':dir<0?'var(--bad)':'var(--mid)';
+  const word=n<3?'Noch zu wenig Daten':dir>0?label+' steigt':dir<0?label+' sinkt':label+' bleibt stabil';
+  const arrow=dir>0?'M5 17L17 5M8 5h9v9':dir<0?'M5 7l12 12M17 10v9H8':'M4 12h16M14 6l6 6-6 6';
+  $('verdict').innerHTML=`<span class="arrow" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${arrow}"/></svg></span>
+    <div><h3>${esc(word)}</h3><p>${n<3?'Ab 3 Streams mit diesem Wert siehst du hier einen Trend.':`Ø der letzten ${h} Streams: ${esc(f(a2))} gegenüber ${esc(f(a1))} bei den ersten ${h} (${pct>0?'+':''}${pct} %).`}</p></div>`;
+  const best=pts.reduce((b,x)=>b==null||+x[k]>+b[k]?x:b,null);
+  $('tfacts').innerHTML=n?[['Durchschnitt',f(vals.reduce((a,b)=>a+b,0)/n)],['Bester Wert',f(+best[k])+' · '+pd(best.date).toLocaleDateString('de-DE',{day:'numeric',month:'short'})],['Letzter Stream',f(vals[n-1])],['Streams',String(n)]]
+    .map(([l,v])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join(''):'';
+  const svg=$('tchart');const W=svg.clientWidth||640,H=280,pl=44,pr=12,pt=14,pb=28;
+  if(!n){svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Für diesen Wert gibt es noch keine Einträge.</text>`;return}
+  const max=Math.max(1,...vals),min=Math.min(0,...vals);const qs=Math.max(1,Math.pow(10,Math.floor(Math.log10(max/4))));let q=qs;for(const m of[1,2,2.5,5,10])if(max/4<=qs*m){q=qs*m;break}const top=k==='rating'?10:k==='myMood'?5:Math.max(4,Math.ceil(max/q)*q,q*4);
+  const x=i=>n===1?(pl+W-pr)/2:pl+i*(W-pl-pr)/(n-1),y=v=>pt+(H-pt-pb)*(1-(v-min)/(top-min));
+  const tk=k==='rating'||k==='myMood'?5:4;let g='';for(let i=0;i<=tk;i++){const v=min+(top-min)*i/tk;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${esc(k==='mins'?Math.round(v):fmt(v))}</text>`}
+  const line=vals.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
+  g+=`<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9146ff" stop-opacity=".45"/><stop offset="1" stop-color="#9146ff" stop-opacity="0"/></linearGradient></defs>`;
+  if(n>1)g+=`<path d="${line}L${x(n-1)} ${y(min)}L${x(0)} ${y(min)}Z" fill="url(#tg)" class="in"/>`;
+  g+=`<path d="${line}" fill="none" stroke="#bf94ff" stroke-width="2.5" stroke-linejoin="round" class="tline" pathLength="1000" style="--len:1000"/>`;
+  if(n>2)g+=`<line x1="${x(0)}" y1="${y(icpt)}" x2="${x(n-1)}" y2="${y(icpt+slope*(n-1))}" stroke="${col}" stroke-width="2" stroke-dasharray="6 6" class="in" style="--d:900ms"/><text x="${W-pr}" y="${y(icpt+slope*(n-1))-8}" text-anchor="end" style="fill:${col}">Trend</text>`;
+  const every=Math.ceil(n/(W/70));
+  g+=vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${n>40?2.5:4}" fill="#fff" class="dot" style="--d:${300+i*Math.min(40,900/n)}ms"><title>${esc(pts[i].date)} · ${esc(f(v))}${pts[i].game?' · '+esc(pts[i].game):''}</title></circle>`+
+    (i%every===0?`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${pd(pts[i].date).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}</text>`:'')).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+
+/* ---------- coach (asks Claude) ---------- */
+let sampler;const getSampler=async()=>sampler!==undefined?sampler:(sampler=await window.claude?.use?.('sample').catch(()=>null)??null);
+function coachData(){
+  const all=data().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
+  const clean=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!=null&&v!==''&&v!==false));
+  return JSON.stringify({heute:ld(new Date()),anzahlStreams:data().length,
+    kategorien:catStats(data()).list.map(c=>clean({kategorie:c.g,streams:c.n,durchschnittZuschauer:c.v&&Math.round(c.v),durchschnittPeak:c.pavg&&Math.round(c.pavg),hoechsterPeak:c.peak,durchschnittBewertung:c.r&&+c.r.toFixed(1),durchschnittFollower:c.f&&+c.f.toFixed(1)})),
+    streams:all.map(x=>clean({datum:x.date,wochentag:WD[pd(x.date).getDay()],kategorie:x.game,titel:(x.title||'').slice(0,80),dauerMin:x.mins,durchschnittZuschauer:x.avg,peak:x.peak,neueFollower:x.follows,subs:x.subs,chatNachrichten:x.chat,vodAufrufe:x.views,
+      bewertung:x.rating,meineStimmung:x.myMood,chatStimmung:x.mood,technik:x.tech,energie:x.energy,streamTogether:x.together?(x.partners||'ja'):null,notiz:(x.note||'').slice(0,160)}))})}
+const COACH='Du bist ein erfahrener, ehrlicher Twitch-Coach. Du sprichst Deutsch, duzt den Streamer, klingst locker aber konkret. Bewertungen: gesamt 1–10, Stimmung/Technik/Energie 1–5. Stütze jede Aussage auf die Daten unten und nenne die Zahl dazu; erfinde nichts. Wenn es zu wenige Daten gibt, sag das ehrlich und sag, was er eintragen soll.\n\nDATEN:\n';
+function coachRender(res,at){const o=$('coachout');o.textContent='';
+  const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+  o.append(el('p','fz',res.fazit||''));
+  if(res.gutLauft?.length){o.append(el('h3','','Das läuft gut'));const ul=el('ol');res.gutLauft.slice(0,4).forEach(t=>ul.append(el('li','',t)));o.append(ul)}
+  if(res.tipps?.length){o.append(el('h3','','Das kannst du ändern'));const ol=el('ol');res.tipps.slice(0,5).forEach(t=>{const li=el('li');li.append(el('b','',t.titel||''),el('span','',t.text||''));ol.append(li)});o.append(ol)}
+  if(res.kategorien){o.append(el('h3','','Kategorien'),el('p','',res.kategorien))}
+  if(res.naechsterStream){o.append(el('h3','','Nächster Stream'),el('p','',res.naechsterStream))}
+  $('coachwhen').textContent=at?'Stand: '+new Date(at).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'KI-Auswertung deiner Streams';
+  $('askf').hidden=false;$('coachb').textContent='Neu analysieren'}
+function coachErr(e){const o=$('coachout');o.textContent='';const p=document.createElement('p');p.className='note';
+  p.textContent=e?.code==='not_granted'?'Der Coach ist hier nicht freigegeben.':e?.code==='rate_limited'?'Gerade zu viele Anfragen. Versuch es in ein paar Minuten nochmal.':'Das hat nicht geklappt: '+(e?.message||e);o.append(p)}
+$('coachb').onclick=async()=>{
+  if(!data().length){coachErr({message:'Trag zuerst ein paar Streams ein.'});return}
+  const b=$('coachb');b.disabled=true;$('coachout').innerHTML='<p class="note">Coach schaut sich deine Streams an<span class="think"></span></p>';
+  try{const sm=await getSampler();if(!sm)throw{message:'Der Coach braucht Claude und ist in dieser Ansicht nicht verfügbar.'};
+    const res=await sm.json(COACH+coachData()+'\n\nAntworte nur mit JSON in dieser Form: {"fazit":"1–2 Sätze Gesamteindruck","gutLauft":["2–3 kurze Punkte"],"tipps":[{"titel":"kurz, als Handlung","text":"1–2 Sätze, konkret, mit Zahl aus den Daten"}],"kategorien":"1–2 Sätze: welche Kategorien nach Ø Zuschauern und Peak gut laufen und welche weniger","naechsterStream":"ein konkreter Vorschlag für den nächsten Stream"}. 3 bis 5 Tipps. Achte auf Muster zwischen Zuschauern, Kategorie, Wochentag, Dauer, Stream Together, Technik, Stimmung und Energie.',{modelTier:'default'});
+    const at=Date.now();coachRender(res,at);
+    if(!demo){try{localStorage.setItem('streamstats.coach',JSON.stringify({res,at}))}catch{}coachDoc?.set({res,at}).catch(console.error)}
+  }catch(e){console.error(e);coachErr(e)}finally{b.disabled=false}};
+$('askf').addEventListener('submit',async e=>{e.preventDefault();const q=$('askq').value.trim();if(!q)return;
+  const sm=await getSampler();if(!sm)return;let a=$('coachout').querySelector('.ans');if(!a){a=document.createElement('div');a.className='ans';$('coachout').append(a)}
+  a.textContent='…';$('askb').disabled=true;
+  try{await sm(COACH+coachData()+'\n\nFRAGE: '+q+'\n\nAntworte kurz (höchstens 120 Wörter), ohne Markdown-Formatierung.',{cache:false,onText:({text})=>{a.textContent=text}})}
+  catch(err){a.textContent=err?.code==='rate_limited'?'Gerade zu viele Anfragen, versuch es gleich nochmal.':'Das hat nicht geklappt: '+(err?.message||err)}
+  finally{$('askb').disabled=false}});
+async function loadCoach(){let v=null;try{v=JSON.parse(localStorage.getItem('streamstats.coach')||'null')}catch{}
+  if(v?.res)coachRender(v.res,v.at);
+  for(let i=0;i<40&&!coachDoc&&!ready;i++)await new Promise(r=>setTimeout(r,250));
+  try{const sn=await coachDoc?.get();if(sn?.exists){const d=sn.data();if(!v||d.at>v.at)coachRender(d.res,d.at)}}catch(e){console.error(e)}}
+function confetti(x,y,n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=$('fx'),g=c.getContext('2d'),dpr=devicePixelRatio||1;c.width=innerWidth*dpr;c.height=innerHeight*dpr;g.scale(dpr,dpr);
+  const col=['#9146ff','#bf94ff','#3ee0a1','#ffc857','#ff5d7a','#5cc8ff','#fff'];
+  const ps=Array.from({length:n},()=>{const a=-Math.PI/2+(Math.random()-.5)*2.2,v=6+Math.random()*9;return{x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:Math.random()*6,s:3+Math.random()*5,c:col[Math.random()*col.length|0],w:Math.random()*.3-.15}});
+  const t0=performance.now();(function f(now){const k=(now-t0)/1800;g.clearRect(0,0,innerWidth,innerHeight);
+    ps.forEach(p=>{p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.w;g.save();g.globalAlpha=Math.max(0,1-k);g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()});
+    if(k<1)requestAnimationFrame(f);else g.clearRect(0,0,innerWidth,innerHeight)})(t0)}
+let tt;
+function toast(msg,undo){$('tmsg').textContent=msg;$('tundo').hidden=!undo;$('tundo').onclick=()=>{undo?.();$('toast').classList.remove('show')};
+  $('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),undo?7000:3000)}
+
+/* ---------- Twitch im Browser (Website-Version) ---------- */
+// Client-ID der Twitch-App. Sie ist öffentlich und darf im Code stehen. Leer lassen = Feld im Twitch-Fenster.
+const CLIENT_ID='';
+const SCOPES='moderator:manage:banned_users moderator:manage:chat_messages channel:manage:moderators channel:manage:vips';
+let cfg={},liveTimer=null,live=null;
+const log=t=>{$('tlog').textContent+=t+'\n';$('tlog').scrollTop=1e9};
+function chip(state,text){const c=$('twchip');c.className='chip '+state;c.querySelector('span').textContent=text}
+function loadCfg(){try{cfg=JSON.parse(localStorage.getItem('ss.tw')||'{}')||{}}catch{cfg={}}if(CLIENT_ID)cfg.clientId=CLIENT_ID}
+function saveCfg(){try{localStorage.setItem('ss.tw',JSON.stringify(cfg))}catch(e){console.error(e)}}
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+function login(){
+  const cid=CLIENT_ID||($('tw-client').value||'').trim()||cfg.clientId;
+  if(!cid){log('Trag zuerst die Client-ID ein.');return}
+  cfg.clientId=cid;saveCfg();
+  const st=Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('ss.state',st);
+  location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({response_type:'token',client_id:cid,redirect_uri:redirectUri(),scope:SCOPES,state:st,force_verify:'true'});
+}
+async function handleRedirect(){
+  if(!/access_token=|error=/.test(location.hash))return;
+  const p=new URLSearchParams(location.hash.slice(1));history.replaceState(null,'',location.pathname+location.search);
+  if(p.get('error')){toast('Twitch-Anmeldung abgebrochen.');return}
+  if(p.get('state')!==sessionStorage.getItem('ss.state')){toast('Anmeldung ungültig, bitte nochmal.');return}
+  sessionStorage.removeItem('ss.state');
+  const tk=p.get('access_token');
+  const r=await fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+tk}});
+  if(!r.ok){toast('Twitch hat die Anmeldung nicht bestätigt.');return}
+  const v=await r.json();
+  if(cfg.userId&&cfg.userId!==v.user_id){live=null;localStorage.removeItem('ss.hist')}
+  Object.assign(cfg,{token:tk,exp:Date.now()+(v.expires_in||0)*1000,login:v.login,userId:v.user_id,clientId:v.client_id||cfg.clientId});saveCfg();
+  toast('Angemeldet als '+v.login+'.');
+  if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
+}
+function loggedOut(msg){cfg.token=null;saveCfg();chip('','Twitch: neu anmelden');if(msg)toast(msg);stopChat()}
+async function helix(path,method='GET',body){
+  if(!cfg.token)throw new Error('Nicht mit Twitch angemeldet.');
+  const r=await fetch('https://api.twitch.tv/helix/'+path,{method,headers:{'Client-Id':cfg.clientId,Authorization:'Bearer '+cfg.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){loggedOut('Twitch-Anmeldung abgelaufen. Bitte unter „Twitch“ neu anmelden.');throw new Error('Anmeldung abgelaufen.')}
+  let j={};try{j=await r.json()}catch{}
+  if(r.status>=300)throw new Error(j.message||('Fehler '+r.status));return j}
+const durMin=s=>{const m=/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/.exec(s||'');return m?(+m[1]||0)*60+(+m[2]||0)+Math.round((+m[3]||0)/60):null};
+
+async function sync(quiet){
+  if(!cfg.token)return;
+  try{
+    if(!quiet)log('Verbinde mit Twitch …');
+    const u=(await helix('users?id='+cfg.userId)).data?.[0];
+    if(!u)throw new Error('Kanal nicht gefunden.');
+    cfg.display=u.display_name;cfg.login=u.login;saveCfg();
+    const vids=(await helix('videos?type=archive&first=100&user_id='+u.id)).data||[];
+    let added=0,upd=0;
+    for(const v of vids){
+      const start=new Date(v.created_at);const ex=streams.find(s=>s.vodId===v.id)||streams.find(s=>s.liveStart&&Math.abs(new Date(s.liveStart)-start)<15*60000);
+      if(ex){if(ex.views!==v.view_count||!ex.vodId||!ex.thumb){await store.put({...ex,vodId:v.id,views:v.view_count,thumb:v.thumbnail_url||'',mins:ex.mins??durMin(v.duration)});upd++}continue}
+      await store.put({id:newId(),ts:start.getTime(),src:'twitch',vodId:v.id,thumb:v.thumbnail_url||'',date:ld(start),title:v.title,game:'',mins:durMin(v.duration),views:v.view_count,avg:null,peak:null,follows:null,subs:null,chat:null,rating:null,mood:null,tech:null,energy:null,note:''});added++}
+    if(!quiet)log(`${vids.length} vergangene Streams gefunden, ${added} neu, ${upd} aktualisiert.`+(vids.length?'':' Tipp: In den Twitch-Einstellungen „Vergangene Übertragungen speichern“ einschalten.'));
+    await checkLive();
+    startChat();
+  }catch(e){chip('','Twitch: Fehler');if(!quiet)log('Fehler: '+e.message);else toast('Twitch: '+e.message)}
+  twUi();
+}
+function notify(body){try{if('Notification' in window&&Notification.permission==='granted')new Notification('Stream Stats',{body})}catch{}}
+async function checkLive(){
+  const s=(await helix('streams?user_id='+cfg.userId)).data?.[0];
+  if(s&&s.type==='live'){
+    if(!live||live.start!==s.started_at){
+      const st=new Date(s.started_at);
+      const ex=streams.find(x=>x.liveStart===s.started_at);
+      live={start:s.started_at,id:ex?.id||newId(),samples:ex?.samples||[],chat:ex?.chat||0};
+      if(!ex)await store.put({id:live.id,ts:st.getTime(),src:'twitch',liveStart:s.started_at,date:ld(st),title:s.title,game:s.game_name,mins:0,avg:null,peak:null,follows:null,subs:null,chat:null,rating:null,mood:null,tech:null,energy:null,note:'',samples:[]});
+    }
+    live.samples.push(s.viewer_count);
+    const cur=streams.find(x=>x.id===live.id)||{};
+    const sm=live.samples;
+    await store.put({...cur,id:live.id,title:s.title,game:s.game_name,samples:sm.slice(-600),chat:Math.max(cur.chat||0,live.chat||0),
+      avg:Math.round(sm.reduce((a,b)=>a+b,0)/sm.length),peak:Math.max(cur.peak||0,...sm),mins:Math.round((Date.now()-new Date(s.started_at))/60000)});
+    chip('live','LIVE · '+fmt(s.viewer_count)+' Zuschauer');
+    setPoll(60000);
+  }else{
+    if(live){const done=streams.find(x=>x.id===live.id);live=null;
+      notify('Stream vorbei. Wie war er? Gib ihm eine Note.');
+      if(done)toast('Stream beendet, jetzt bewerten?',()=>openForm(done));}
+    chip('on','Twitch: '+(cfg.display||cfg.login));setPoll(5*60000);
+  }
+}
+function setPoll(ms){clearTimeout(liveTimer);liveTimer=setTimeout(()=>checkLive().catch(e=>{console.error(e);if(cfg.token)setPoll(5*60000)}),ms)}
+
+/* VOD-Vorschaubild direkt von Twitch */
+async function loadThumb(x){
+  if(!x.thumb||!x.vodId||/404_processing/.test(x.thumb)||!/^https:\/\//.test(x.thumb))return null;
+  return x.thumb.replace('%{width}','640').replace('%{height}','360')}
+
+/* Chat: anonym mitlesen über Twitchs WebSocket */
+let chatWs=null,chatRetry=null;
+const chatEl=()=>$('chatbox');
+const nameColor=(n,c)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:`hsl(${[...n].reduce((h,ch)=>h*31+ch.charCodeAt(0)>>>0,7)%360} 80% 70%)`;
+const BADGE={broadcaster:['b','Streamer'],moderator:['m','Mod'],vip:['v','VIP'],subscriber:['s','Sub']};
+function badgeEls(badges){return String(badges||'').split(',').map(x=>x.split('/')[0]).filter(k=>BADGE[k]).map(k=>{const e=document.createElement('span');e.className='bd '+BADGE[k][0];e.textContent=BADGE[k][1];return e})}
+function chatRow(box,time,name,color,text,max,meta){const p=document.createElement('p');
+  const t=document.createElement('time');t.textContent=time;const b=document.createElement(meta?'button':'b');b.textContent=name;b.style.color=nameColor(name,color);
+  if(meta){b.type='button';b.className='nm';b.dataset.uid=meta.uid||'';b.dataset.login=meta.login||'';if(meta.mid)p.dataset.mid=meta.mid;if(meta.uid)p.dataset.uid=meta.uid}
+  p.append(t,...badgeEls(meta?.badges),b,document.createTextNode(': '+text));const near=box.scrollHeight-box.scrollTop-box.clientHeight<60;box.append(p);
+  while(box.children.length>max)box.firstChild.remove();if(near)box.scrollTop=box.scrollHeight}
+/* Verlauf aller Nachrichten im Browser (localStorage), für Chatter-Karten und den Chat pro Stream */
+const HMAX=12000;let seen={},histLines=[],histFlush=null;
+function readHist(){try{return JSON.parse(localStorage.getItem('ss.hist')||'[]')}catch{return[]}}
+function flushHist(){histFlush=null;if(!histLines.length)return;let h=readHist().concat(histLines);histLines=[];if(h.length>HMAX)h=h.slice(-HMAX);
+  for(;;){try{localStorage.setItem('ss.hist',JSON.stringify(h));break}catch{if(h.length<200)break;h=h.slice(Math.floor(h.length/4))}}}
+addEventListener('pagehide',flushHist);
+function onIrc(l,ws){
+  if(l.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');return}
+  const cl=/^(?:@(\S+) )?:tmi\.twitch\.tv CLEAR(CHAT|MSG) #\w+(?: :(\w+))?/.exec(l);
+  if(cl){const tg=Object.fromEntries((cl[1]||'').split(';').map(kv=>kv.split('=')));
+    const sel=cl[2]==='MSG'?(tg['target-msg-id']?`p[data-mid="${CSS.escape(tg['target-msg-id'])}"]`:''):(tg['target-user-id']?`p[data-uid="${CSS.escape(tg['target-user-id'])}"]`:'');
+    if(sel)document.querySelectorAll('.chatbox '+sel).forEach(e=>e.classList.add('gone'));return}
+  if(/ 366 /.test(l)){$('chatst').textContent='verbunden mit #'+cfg.login;return}
+  const m=/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\w+ :(.*)$/.exec(l);if(!m)return;
+  const tags=Object.fromEntries((m[1]||'').split(';').map(kv=>kv.split('=')));
+  let text=m[3];const act=/^\u0001ACTION (.*)\u0001$/.exec(text);if(act)text=act[1];
+  const name=(tags['display-name']||m[2]).replace(/\\s/g,' ');const d=new Date();const time=pad(d.getHours())+':'+pad(d.getMinutes());
+  const meta={uid:tags['user-id']||'',login:m[2],mid:tags.id||'',badges:tags.badges||''};
+  chatRow(chatEl(),time,name,tags.color,text,250,meta);
+  const rec={at:d.toISOString(),uid:meta.uid,login:m[2],name,color:tags.color||'',badges:meta.badges,mid:meta.mid,text};
+  (seen[meta.uid||m[2]]??=[]).push(rec);if(ucardUser&&(ucardUser.uid===meta.uid||ucardUser.login===m[2]))ucardAdd(rec,true);
+  histLines.push([rec.at,rec.uid,rec.login,rec.name,rec.color,rec.badges,rec.mid,text].map(v=>String(v).replace(/[\t\r\n]/g,' ')));
+  if(!histFlush)histFlush=setTimeout(flushHist,4000);
+  if(live)live.chat=(live.chat||0)+1;
+}
+function startChat(){
+  if(chatWs||!cfg.login)return;clearTimeout(chatRetry);
+  const ch=cfg.login.replace(/[^a-z0-9_]/g,'');if(!ch)return;
+  $('chatp').hidden=false;$('chatpop').href='https://www.twitch.tv/popout/'+ch+'/chat';$('chatst').textContent='verbinde …';
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');chatWs=ws;
+  ws.onopen=()=>{ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+(10000+Math.random()*89999|0));ws.send('JOIN #'+ch)};
+  ws.onmessage=ev=>String(ev.data).split('\r\n').forEach(l=>l&&onIrc(l,ws));
+  ws.onclose=()=>{if(chatWs!==ws)return;chatWs=null;$('chatst').textContent='getrennt, verbinde neu …';chatRetry=setTimeout(startChat,8000)};
+}
+function stopChat(){clearTimeout(chatRetry);const w=chatWs;chatWs=null;try{w?.close()}catch{}$('chatp').hidden=true;chatEl().textContent=''}
+
+/* Popout: Chat-Panel in der Seite lösen und verschieben */
+function dragBy(handle,el,skip){handle.addEventListener('pointerdown',e=>{if(e.target.closest(skip)||e.button!==0)return;if(el.id==='chatp'&&!el.classList.contains('float'))return;
+  const r=el.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top;handle.setPointerCapture(e.pointerId);
+  const mv=ev=>{el.style.left=Math.max(0,Math.min(innerWidth-60,ev.clientX-ox))+'px';el.style.top=Math.max(0,Math.min(innerHeight-40,ev.clientY-oy))+'px';el.style.right=el.style.bottom='auto'};
+  const up=()=>{handle.removeEventListener('pointermove',mv);handle.removeEventListener('pointerup',up)};handle.addEventListener('pointermove',mv);handle.addEventListener('pointerup',up)})}
+dragBy($('chathead'),$('chatp'),'button,a');dragBy($('uhead'),$('ucard'),'button');
+$('chatfloat').onclick=()=>{const c=$('chatp'),on=!c.classList.contains('float');c.classList.toggle('float',on);$('chatfloat').setAttribute('aria-pressed',on);
+  if(!on)c.removeAttribute('style'),c.style.marginBottom='14px';$('chatfloat').title=on?'Wieder andocken':'Als Popout lösen';const b=$('chatbox');b.scrollTop=b.scrollHeight};
+$('chatcompact').onclick=()=>{const on=!document.body.classList.contains('compact');
+  document.body.classList.toggle('compact',on);$('chatcompact').title=on?'Zurück zum Dashboard':'Kompaktes Chat-Fenster';const b=$('chatbox');b.scrollTop=b.scrollHeight};
+
+/* eigene Fenster für Chat und Chatter-Karten, wie bei Chatterino */
+function openWin(file,q,w,h,x,y){flushHist();
+  const pos=x!=null?`,left=${Math.round(x)},top=${Math.round(y)}`:'';
+  const name=file==='chat.html'?'ss_chat':'card_'+(new URLSearchParams(q).get('login')||'x');
+  const wnd=window.open(file+(q?'?'+q:''),name,`popup,width=${w},height=${h}${pos}`);
+  if(wnd){try{wnd.focus()}catch{}return true}return false}
+document.addEventListener('click',e=>{const n=e.target.closest('.chatbox .nm');if(!n)return;const u={uid:n.dataset.uid,login:n.dataset.login,name:n.textContent};
+  if(openWin('card.html','login='+encodeURIComponent(u.login)+'&uid='+encodeURIComponent(u.uid),370,640,e.screenX+14,Math.max(0,e.screenY-80)))return;
+  openCard(u,n)});
+$('chatwin').onclick=()=>{if(!openWin('chat.html','',420,760))toast('Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite.')};
+
+/* Chatter-Karte in der Seite (falls Pop-ups blockiert sind) */
+let ucardUser=null;
+async function allHistory(u){flushHist();const out=[];
+  for(const [at,uid,login,name,color,badges,mid,text] of readHist())if((u.uid&&uid===u.uid)||(!u.uid&&login===u.login))out.push({at,uid,login,name,color,badges,mid,text});
+  const ids=new Set(),uniq=out.filter(o=>!o.mid||!ids.has(o.mid)&&ids.add(o.mid));const mem=(seen[u.uid||u.login]||[]).filter(r=>!(r.mid&&ids.has(r.mid))&&!uniq.some(o=>o.at===r.at&&o.text===r.text));return uniq.concat(mem)}
+function ucardAdd(r,live){const box=$('ulog');const d=new Date(r.at);
+  const p=document.createElement('p');const t=document.createElement('time');t.textContent=d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  const sp=document.createElement('span');sp.textContent=r.text;p.append(t,sp);
+  if(r.mid&&Date.now()-d<6*3600e3){const x=document.createElement('button');x.type='button';x.className='del';x.textContent='löschen';x.title='Nachricht löschen';
+    x.onclick=()=>modAct('delete',{mid:r.mid}).then(ok=>ok&&p.classList.add('gone'));p.append(x)}
+  const near=box.scrollHeight-box.scrollTop-box.clientHeight<60;box.append(p);if(live&&near||!live)box.scrollTop=box.scrollHeight;
+  $('umeta').dataset.n=(+$('umeta').dataset.n||0)+1}
+async function openCard(u,anchor){ucardUser=u;const c=$('ucard');$('uname').textContent=u.name||u.login;$('uname').style.color=nameColor(u.name||u.login,'');
+  $('ulog').textContent='';$('umeta').textContent='lade Verlauf …';$('umeta').dataset.n=0;
+  const r=anchor?.getBoundingClientRect?.();c.hidden=false;const W=c.offsetWidth,H=c.offsetHeight;
+  c.style.left=Math.max(8,Math.min(innerWidth-W-8,(r?.right??innerWidth/2)+12))+'px';c.style.top=Math.max(8,Math.min(innerHeight-H-8,(r?.top??100)-40))+'px';
+  const hist=await allHistory(u);if(ucardUser!==u)return;hist.forEach(x=>ucardAdd(x,false));
+  const last=hist[hist.length-1];u.badges=last?.badges||'';u.uid=u.uid||last?.uid||'';
+  $('ubadges').replaceChildren(...badgeEls(u.badges));
+  $('umeta').textContent=hist.length?`${hist.length.toLocaleString('de-DE')} Nachrichten seit ${new Date(hist[0].at).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}`:'Noch keine gespeicherten Nachrichten.';
+  renderMod(u)}
+$('uclose').onclick=()=>{$('ucard').hidden=true;ucardUser=null};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ucard').hidden){$('ucard').hidden=true;ucardUser=null}});
+function renderMod(u){const m=$('umod');m.textContent='';
+  const btn=(txt,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(cls||'');b.textContent=txt;b.onclick=()=>fn(b);m.append(b);return b};
+  const prof=document.createElement('a');prof.className='btn';prof.textContent='Profil';prof.target='_blank';prof.rel='noopener';prof.href='https://www.twitch.tv/'+encodeURIComponent(u.login);prof.style.cssText='min-height:36px;padding:0 10px;border-radius:10px;font-size:13px';
+  if(!cfg.token){m.append(prof);btn('Mit Twitch anmelden',()=>{openTwitch()},'pri');return}
+  if(!u.uid){m.append(prof);const n=document.createElement('p');n.className='note';n.textContent='Für Moderation braucht es eine Nachricht aus dem Live-Chat.';m.append(n);return}
+  const row=document.createElement('div');row.className='row2';const rs=document.createElement('input');rs.className='f';rs.id='ureason';rs.placeholder='Grund (optional)';rs.maxLength=500;row.append(rs);m.append(row);
+  [['1 min',60],['10 min',600],['1 h',3600],['24 h',86400]].forEach(([l,sec])=>btn('Timeout '+l,()=>modAct('ban',{uid:u.uid,duration:sec,reason:rs.value})));
+  btn('Bannen',b=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Wirklich bannen?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Bannen'},4000);return}modAct('ban',{uid:u.uid,reason:rs.value})},'warn');
+  btn('Entbannen',()=>modAct('unban',{uid:u.uid}));
+  const isMod=/moderator/.test(u.badges),isVip=/vip/.test(u.badges);
+  btn(isMod?'Mod entfernen':'Mod geben',()=>modAct(isMod?'unmod':'mod',{uid:u.uid}).then(ok=>{if(ok){u.badges=isMod?u.badges.replace(/moderator\/\d+,?/,''):'moderator/1,'+u.badges;$('ubadges').replaceChildren(...badgeEls(u.badges));renderMod(u)}}));
+  btn(isVip?'VIP entfernen':'VIP geben',()=>modAct(isVip?'unvip':'vip',{uid:u.uid}).then(ok=>{if(ok){u.badges=isVip?u.badges.replace(/vip\/\d+,?/,''):'vip/1,'+u.badges;$('ubadges').replaceChildren(...badgeEls(u.badges));renderMod(u)}}));
+  m.append(prof)}
+async function modAct(kind,o){const B=cfg.userId,q='broadcaster_id='+B;
+  const labels={ban:o.duration?'Timeout gesetzt':'Gebannt',unban:'Entbannt',mod:'Ist jetzt Mod',unmod:'Mod entfernt',vip:'Ist jetzt VIP',unvip:'VIP entfernt',delete:'Nachricht gelöscht'};
+  try{if(!cfg.token)throw new Error('Melde dich zuerst mit Twitch an.');
+    if(kind==='ban')await helix(`moderation/bans?${q}&moderator_id=${B}`,'POST',{data:{user_id:o.uid,...(o.duration?{duration:o.duration}:{}),...(o.reason?{reason:o.reason}:{})}});
+    if(kind==='unban')await helix(`moderation/bans?${q}&moderator_id=${B}&user_id=${o.uid}`,'DELETE');
+    if(kind==='mod')await helix(`moderation/moderators?${q}&user_id=${o.uid}`,'POST');
+    if(kind==='unmod')await helix(`moderation/moderators?${q}&user_id=${o.uid}`,'DELETE');
+    if(kind==='vip')await helix(`channels/vips?${q}&user_id=${o.uid}`,'POST');
+    if(kind==='unvip')await helix(`channels/vips?${q}&user_id=${o.uid}`,'DELETE');
+    if(kind==='delete')await helix(`moderation/chat?${q}&moderator_id=${B}&message_id=${encodeURIComponent(o.mid)}`,'DELETE');
+    toast(labels[kind]+'.');return true}catch(e){toast(e.message);return false}}
+
+/* Chat eines vergangenen Streams: alle Nachrichten aus seiner Sendezeit */
+async function showChatLog(x){const el=$('dchat');el.textContent='';flushHist();
+  const from=x.liveStart?new Date(x.liveStart).getTime():x.ts,to=from+((x.mins||0)+10)*60000;
+  const rows=x.mins?readHist().filter(r=>{const t=Date.parse(r[0]);return t>=from&&t<=to}):[];
+  if(!rows.length){el.textContent='Für diesen Stream wurde kein Chat mitgeschnitten. Das passiert nur, wenn die Seite während des Streams offen ist.'+(x.vodId?' Im VOD auf Twitch läuft der Chat aber mit.':'');return}
+  const box=document.createElement('div');box.className='chatbox chatlog';
+  const c=document.createElement('p');c.className='note';c.textContent=rows.length.toLocaleString('de-DE')+' Nachrichten'+(rows.length>1500?', die letzten 1.500 angezeigt':'');
+  el.append(c,box);rows.slice(-1500).forEach(r=>{const d=new Date(r[0]);chatRow(box,pad(d.getHours())+':'+pad(d.getMinutes()),r[3]||'?',r[4],r[7],1500)});box.scrollTop=box.scrollHeight}
+
+/* Twitch-Fenster */
+function twUi(){const on=!!cfg.token;
+  $('t-cidrow').hidden=!!CLIENT_ID||on;$('tw-client').value=cfg.clientId||'';
+  $('t-who').hidden=!on;$('t-whotxt').textContent=on?'Angemeldet als '+(cfg.display||cfg.login)+'. Streams, Live-Zuschauer, Chat und Moderation laufen über dieses Konto.':'';
+  $('t-login').hidden=on;$('t-sync').hidden=!on;$('t-forget').hidden=!on}
+function openTwitch(){$('tlog').textContent='';twUi();$('tdlg').showModal()}
+$('btn-tw').onclick=$('e-tw').onclick=()=>{demo=false;render();openTwitch()};
+$('t-close').onclick=()=>$('tdlg').close();
+$('t-login').onclick=login;
+$('tform').addEventListener('submit',async e=>{e.preventDefault();$('tlog').textContent='';await sync(false)});
+$('t-forget').onclick=async()=>{flushHist();const t=cfg.token;stopChat();clearTimeout(liveTimer);live=null;
+  if(t&&cfg.clientId)fetch('https://id.twitch.tv/oauth2/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cfg.clientId,token:t})}).catch(()=>{});
+  cfg={clientId:cfg.clientId};saveCfg();chip('','Twitch nicht verbunden');twUi();log('Abgemeldet. Deine eingetragenen Streams bleiben erhalten.')};
+
+/* Installieren als App (PWA) */
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('btn-install').hidden=false});
+addEventListener('appinstalled',()=>{$('btn-install').hidden=true;installEvt=null});
+$('btn-install').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;$('btn-install').hidden=true};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(console.error);
+
+async function initWeb(){
+  if(!window.claude)document.querySelector('.panel.coach')?.remove();
+  if(matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)').matches)$('sub').textContent='App';
+  loadCfg();
+  await handleRedirect().catch(e=>{console.error(e);toast('Twitch-Anmeldung fehlgeschlagen.')});
+  if(cfg.token&&cfg.exp&&cfg.exp<Date.now()){loggedOut('Twitch-Anmeldung abgelaufen. Bitte neu anmelden.');return}
+  if(cfg.token){chip('','Twitch wird geladen …');const wait=()=>ready?sync(true):setTimeout(wait,300);wait()}
+  else chip('','Twitch nicht verbunden');
+}
+
+/* ---------- boot ---------- */
+render();
+initDb().then(loadCoach);
+initWeb().catch(e=>console.error(e));
+}
+</script>
+</body>
+</html>

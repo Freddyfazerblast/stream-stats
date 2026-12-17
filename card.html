@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chatter</title>
+<script src="config.js"></script>
+<script src="history.js"></script>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="top"><h1 id="name">…<small id="meta"></small></h1><span id="badges"></span></div>
+<div class="mod" id="mod"></div>
+<div class="box log" id="log"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="popup.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const C=window.SS_CFG||{},P=new URLSearchParams(location.search),login=(P.get('login')||'').toLowerCase();let uid=P.get('uid')||'';
+const H=(window.SS_HIST||[]).filter(r=>uid?r[1]===uid:r[2]===login).map(r=>({at:r[0],uid:r[1],login:r[2],name:r[3],color:r[4],badges:r[5],mid:r[6],text:r[7]}));
+const seen=new Set(H.map(r=>r.mid).filter(Boolean));
+let last=H[H.length-1]||{login,name:login,badges:''};uid=uid||last.uid||'';let badges=last.badges||'',count=0;
+function head(){$('name').firstChild.textContent=last.name||login;$('name').style.color=SS.color(last.name||login,last.color);document.title=(last.name||login)+' · Chatter';
+  $('badges').replaceChildren(...SS.badges(badges));$('meta').textContent=count?`${count.toLocaleString('de-DE')} Nachrichten${H[0]?' seit '+new Date(H[0].at).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):''}`:'Noch keine gespeicherten Nachrichten'}
+let toastT;function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),3000)}
+function add(r){count++;const p=document.createElement('p');if(r.mid)p.dataset.mid=r.mid;const d=new Date(r.at);
+  const t=document.createElement('time');t.textContent=d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const s=document.createElement('span');s.textContent=r.text;p.append(t,s);
+  if(r.mid&&Date.now()-d<6*3600e3){const x=document.createElement('button');x.type='button';x.className='del';x.textContent='löschen';x.onclick=()=>act('delete',{mid:r.mid}).then(ok=>ok&&p.classList.add('gone'));p.append(x)}
+  const near=$('log').scrollHeight-$('log').scrollTop-$('log').clientHeight<60;$('log').append(p);if(near)$('log').scrollTop=$('log').scrollHeight}
+H.forEach(add);$('log').scrollTop=$('log').scrollHeight;head();
+
+async function api(method,path,body){
+  if(!C.token)throw new Error('Melde dich im Dashboard unter „Twitch“ an.');
+  const r=await fetch('https://api.twitch.tv/helix/'+path,{method,headers:{'Client-Id':C.clientId,'Authorization':'Bearer '+C.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  if(r.status===401)throw new Error('Twitch-Anmeldung abgelaufen. Melde dich im Dashboard neu an.');
+  if(r.status>=300){let j={};try{j=await r.json()}catch{}throw new Error(j.message||'Fehler '+r.status)}return true}
+async function act(kind,o){const B=C.uid,q='broadcaster_id='+B;
+  const lab={ban:o.duration?'Timeout gesetzt':'Gebannt',unban:'Entbannt',mod:'Ist jetzt Mod',unmod:'Mod entfernt',vip:'Ist jetzt VIP',unvip:'VIP entfernt',delete:'Nachricht gelöscht'};
+  try{if(!uid)throw new Error('Für Moderation braucht es eine Nachricht aus dem Chat.');
+    if(kind==='ban')await api('POST',`moderation/bans?${q}&moderator_id=${B}`,{data:{user_id:uid,...(o.duration?{duration:o.duration}:{}),...(o.reason?{reason:o.reason}:{})}});
+    if(kind==='unban')await api('DELETE',`moderation/bans?${q}&moderator_id=${B}&user_id=${uid}`);
+    if(kind==='mod')await api('POST',`moderation/moderators?${q}&user_id=${uid}`);
+    if(kind==='unmod')await api('DELETE',`moderation/moderators?${q}&user_id=${uid}`);
+    if(kind==='vip')await api('POST',`channels/vips?${q}&user_id=${uid}`);
+    if(kind==='unvip')await api('DELETE',`channels/vips?${q}&user_id=${uid}`);
+    if(kind==='delete')await api('DELETE',`moderation/chat?${q}&moderator_id=${B}&message_id=${encodeURIComponent(o.mid)}`);
+    toast(lab[kind]+'.');return true}catch(e){toast(e.message);return false}}
+function mod(){const m=$('mod');m.textContent='';
+  const btn=(t,fn,c)=>{const b=document.createElement('button');b.type='button';b.className='b '+(c||'');b.textContent=t;b.onclick=()=>fn(b);m.append(b);return b};
+  const rs=document.createElement('input');rs.id='reason';rs.placeholder='Grund (optional)';rs.maxLength=500;m.append(rs);
+  [['1 min',60],['10 min',600],['1 h',3600],['24 h',86400]].forEach(([l,s])=>btn('Timeout '+l,()=>act('ban',{duration:s,reason:rs.value})));
+  btn('Bannen',b=>{if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Wirklich bannen?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Bannen'},4000);return}act('ban',{reason:rs.value})},'warn');
+  btn('Entbannen',()=>act('unban',{}));
+  const isM=/moderator/.test(badges),isV=/vip/.test(badges);
+  btn(isM?'Mod entfernen':'Mod geben',()=>act(isM?'unmod':'mod',{}).then(ok=>{if(ok){badges=isM?badges.replace(/moderator\/\d+,?/,''):'moderator/1,'+badges;head();mod()}}));
+  btn(isV?'VIP entfernen':'VIP geben',()=>act(isV?'unvip':'vip',{}).then(ok=>{if(ok){badges=isV?badges.replace(/vip\/\d+,?/,''):'vip/1,'+badges;head();mod()}}));
+  const a=document.createElement('a');a.className='b';a.textContent='Profil';a.target='_blank';a.rel='noopener';a.href='https://www.twitch.tv/'+encodeURIComponent(login||last.login);m.append(a);
+  if(!C.token){const n=document.createElement('p');n.className='note';n.textContent='Moderation: im Dashboard unter „Twitch“ anmelden.';m.append(n)}}
+mod();
+SS.irc(C.login,{status:()=>{},msg:r=>{if((uid&&r.uid===uid)||(!uid&&r.login===login)){if(r.mid&&seen.has(r.mid))return;seen.add(r.mid);if(!uid){uid=r.uid;mod()}last=r;badges=r.badges;add(r);head()}},clear:SS.clearMark});
+}
+</script>
+</body>
+</html>

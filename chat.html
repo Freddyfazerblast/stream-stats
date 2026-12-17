@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Chat</title>
+<script src="config.js"></script>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<div class="top"><h1 id="title">Chat<small id="st">verbinde …</small></h1>
+  <button type="button" class="b" id="fsm" aria-label="Schrift kleiner">A−</button><button type="button" class="b" id="fsp" aria-label="Schrift größer">A+</button></div>
+<div class="box" id="box" aria-live="polite"></div>
+<script src="popup.js"></script>
+<script>
+{
+const C=window.SS_CFG||{},box=document.getElementById('box');
+document.getElementById('title').firstChild.textContent='#'+(C.login||'?');document.title='Chat · '+(C.login||'');
+let fs=+localStorage.getItem('ssfs')||14;const setFs=v=>{fs=Math.max(11,Math.min(26,v));document.body.style.setProperty('--fs',fs+'px');localStorage.setItem('ssfs',fs)};setFs(fs);
+document.getElementById('fsm').onclick=()=>setFs(fs-1);document.getElementById('fsp').onclick=()=>setFs(fs+1);
+SS.irc(C.login,{
+  status:t=>document.getElementById('st').textContent=t,
+  msg:m=>SS.row(box,m,400),
+  clear:SS.clearMark
+});
+box.addEventListener('click',e=>{const n=e.target.closest('.nm');if(!n)return;
+  const q='card.html?login='+encodeURIComponent(n.dataset.login)+'&uid='+encodeURIComponent(n.dataset.uid);
+  window.open(q,'card_'+n.dataset.login,`popup,width=370,height=640,left=${Math.round(e.screenX+14)},top=${Math.max(0,Math.round(e.screenY-80))}`)});
+}
+</script>
+</body>
+</html>
